@@ -4,7 +4,7 @@
 |---|---|---|
 | 0 Deployment base | done, live check passed 2026-12-26 14:05 IST | about 1 h 35 min of clock time, mostly account setup (plan: 15 min) |
 | 1 Probe the TMS | blocked: no sandbox key | in progress |
-| 2 TMS client and safe writes | not started | |
+| 2 TMS client and safe writes | code live, 32 tests pass on SQLite and Postgres (one is SQLite only). Not done: one real re-attempt needs a key | about 15 min |
 | 3 Agent and test hooks | not started | |
 | 4 Messy cases and LLM fallback | not started | |
 | 5 Ops console and customer chat | not started | |
@@ -38,4 +38,17 @@ Started: 2026-12-26 about 12:30 IST. Budget: 5 hours.
   keeps the database awake, and could use the limit up.
 
 ## Next
-- Get a TMS key (sandbox recovers, or one from the assignment owner), then probe.
+- Get a TMS key (sandbox recovers, or one from the assignment owner), then probe,
+  fix the guesses below, and do one real re-attempt.
+- Phase 3 can start against the fake TMS.
+
+## Guesses to check against the real TMS
+- tms_client.rows_in: an NDR page holds one list; next_page is a page number.
+- writes.seen_in_timeline: timeline entries contain the date and slot, or line1 and
+  pincode, exactly as we sent them. A wrong guess leaves a write uncertain, not lost.
+- fake_tms: reply formats and error codes for shipments, pincodes and writes.
+
+## Good to know
+- create_all only adds missing tables. A changed column needs a manual change in Neon.
+- Uncertain writes are retried at startup. Regular retries come with the Phase 6 worker.
+- TMS_API_KEY must also be added by hand on Render once we have it.
