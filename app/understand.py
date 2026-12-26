@@ -300,9 +300,12 @@ HUMAN = words(
     "baat karni hai", "baat karao", "baat karwao", "baat karna", "call karo", "phone karo", "किसी से बात", "इंसान", "बात करनी है", "बात कराओ", "बात करवा",
     "फोन करो", "कॉल करो", "अधिकारी", "அதிகாரி", "யாரிடமாவது பேச", "பேச வேண்டும்", "மனிதர்", "நபரிடம்", "மேனேஜர்", "கால் பண்ணுங்க")
 COURIER = words("delivery agent", "delivery person", "delivery boy", "delivery guy", "delivery man", "courier agent", "courier person")
-PROMISE = words("discount", "discounts", "refund", "refunds", "cashback", "coupon", "offer", "free delivery", "free shipping", "less price", "reduce the price",
+PROMISE = re.compile(words("discount", "discounts", "refund", "refunds", "cashback", "coupon", "offer", "free delivery", "free shipping", "less price", "reduce the price",
                 "compensation", "kam karo price", "price kam", "sasta", "muft", "छूट", "डिस्काउंट", "रिफंड", "कैशबैक", "मुफ्त", "पैसे वापस", "paise wapas",
-                "தள்ளுபடி", "டிஸ்கவுண்ட்", "ரீஃபண்ட்", "ரீபண்ட்", "பணத்தை திரும்ப", "இலவச")
+                "தள்ளுபடி", "டிஸ்கவுண்ட்", "ரீஃபண்ட்", "ரீபண்ட்", "பணத்தை திரும்ப", "இலவச",
+                "cheaper", "lower the price", "lower price", "price is less", "money back", "some money off", "waive", "dam kam", "daam kam", "paise kam",
+                "rupees kam", "rs kam", "दाम कम", "कीमत कम", "पैसे कम", "रुपये कम", "விலை குறை", "விலையை குறை").pattern
+    + r"|(?:%|percent|rs\.?|rupees|₹\s*\d+)\s*(?:off|less|kam|कम)" + END)  # "20% off"
 PREPAID = re.compile(words(
     "pay online", "online pay", "online payment", "pay by upi", "upi", "gpay", "google pay", "phonepe", "paytm", "prepaid", "payment link", "pay now",
     "pay by card", "card payment", "pay digitally", "net banking", "send link", "send me the link", "link bhejo", "link bhej do", "online kar", "online karta",

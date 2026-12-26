@@ -86,8 +86,8 @@ This relies on the TMS removing duplicates by key, as Karan said on the kick-off
 ## Known limits
 - Demo mode (`demo_tms.py`) keeps its simulated TMS in memory, so a restart empties it. Our own
   records stay in the database. The test hooks never use it.
-- The formats of TMS answers are partly guesses until the sandbox works. They are listed in
-  `docs/STATUS.md`.
+- The body of a webhook event is still a guess. The other TMS formats are checked, see
+  `docs/tms_findings.md`.
 - Masking hides emails, phone numbers, long numbers, and the name and address we know. It
   cannot hide another person's name that the customer types.
 - Tables are created at startup. There is no migration tool, so a changed column is a manual step.

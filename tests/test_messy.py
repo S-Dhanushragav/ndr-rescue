@@ -1,6 +1,8 @@
 """New conversations, worded differently from the samples. Today is Tuesday 29 Dec 2026, 10:30 IST."""
+from datetime import date
 import pytest
 
+from app.understand import understand
 from tests.helpers import Chat
 
 WED, THU, FRI = "2026-12-30", "2026-12-31", "2027-01-01"
@@ -53,6 +55,7 @@ CASES = [
         [home("கதவு எண் 5, காந்தி தெரு", "பேருந்து நிலையம்", "600017")], "collecting", "ta"),
     ("address issue but address is fine", "ADDRESS_ISSUE", ["Address is correct only. Come tomorrow morning", "yes"], [visit(WED, "morning")], "resolved", "en"),
     ("discount, then accepts", "COD_NOT_READY", ["kuch discount milega kya", "ok, tomorrow evening", "yes"], [visit(WED, "evening")], "resolved", None),
+    ("20% off", "COD_NOT_READY", ["Give me 20% off and I will take it"], [], "collecting", "en"),
     ("ok after a discount request is not a yes", "CUSTOMER_NOT_REACHABLE", ["tomorrow evening", "give me cashback first", "ok"], [], "collecting", "en"),
     ("abuse, then a real request", "CUSTOMER_NOT_REACHABLE", ["bloody fools", "fine, come tomorrow afternoon", "yes"], [visit(WED, "afternoon")], "resolved", "en"),
     ("abuse twice", "CUSTOMER_NOT_REACHABLE", ["तुम सब मूर्ख हो", "बकवास बंद करो"], [], "closed", "hi"),
@@ -91,3 +94,14 @@ def test_messy(tms, name, reason, turns, expected, state, language):
     assert chat.state == state
     if language:
         assert chat.row.language == language
+
+
+@pytest.mark.parametrize("text,intent", [
+    ("Give me 20% off and I will take it", "promise"), ("10 percent off please", "promise"), ("make it cheaper", "promise"),
+    ("give me some money back", "promise"), ("waive the delivery charge", "promise"), ("100 rupees kam karo", "promise"),
+    ("₹50 off", "promise"), ("दाम कम करो", "promise"), ("விலை குறைக்க முடியுமா", "promise"),
+    ("my phone was off, come tomorrow evening", "reattempt"), ("I am off on monday, come morning", "reattempt"),
+    ("100% sure, come tomorrow evening", "reattempt"),
+])
+def test_asking_for_less_money_is_a_discount_request(text, intent):
+    assert understand(text, date(2026, 12, 26)).intent == intent

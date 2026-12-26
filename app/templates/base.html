@@ -23,5 +23,5 @@ table { width:100%; border-collapse:collapse } th { text-align:left; font-size:1
 .chatbox { max-height:460px; overflow-y:auto; padding-right:6px } .events div { border-left:3px solid var(--line); padding:3px 10px; margin-bottom:6px; overflow-wrap:anywhere }
 </style>
 </head>
-<body>{% if demo_on() %}<p class="note" style="margin:0;border-radius:0;text-align:center"><b>Demo mode: simulated TMS.</b> The real sandbox is not creating keys. Customers here are invented. The test hooks always use the real TMS.</p>{% endif %}{% block body %}{% endblock %}</body>
+<body>{% if demo_on() %}<p class="note" style="margin:0;border-radius:0;text-align:center"><b>Demo mode: simulated TMS.</b> This site has no TMS key yet. Customers here are invented. The test hooks always use the real TMS.</p>{% endif %}{% block body %}{% endblock %}</body>
 </html>

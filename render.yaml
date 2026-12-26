@@ -22,8 +22,7 @@ services:
         sync: false
       - key: WEBHOOK_SECRET
         sync: false
-      # TMS_API_KEY (Phase 1) and LLM_API_KEY (Phase 4) do not exist yet.
-      # Add them by hand under Environment when they do.
+      # TMS_API_KEY and the optional LLM_API_KEY are added by hand under Environment.
 
       # Plain settings: change them here, not in the dashboard.
       - key: TMS_BASE_URL
@@ -37,8 +36,9 @@ services:
         value: "true"
       - key: LLM_MODEL
         value: gemini-3.5-flash-lite
+      # Reads the real TMS only once TMS_API_KEY is set.
       - key: POLLER_ENABLED
-        value: "false"
+        value: "true"
       - key: POLL_INTERVAL_SECONDS
         value: "300"
       - key: AUTO_CONTACT_LIMIT

@@ -10,20 +10,21 @@ The ops team sees every conversation and can take over at any time.
 
 ## Feature status
 
-"Tested" means automated tests against a fake TMS. The real TMS sandbox returned 500 on
-every request for a key on 26 December 2026, so **nothing has run against the real TMS yet**.
+"Tested" means automated tests against a fake TMS. "Live" means `scripts/live_check.py` also passed
+on the live site with the real TMS sandbox, on 26 December 2026. What the real TMS does is in
+[docs/tms_findings.md](docs/tms_findings.md).
 
 | Feature | State |
 |---|---|
 | Demo mode: the console and chat use a simulated TMS while there is no key | Built and tested. Every console page says so |
-| Test hooks `/api/eval/...` | Built and tested. Not yet proven with the real TMS |
-| Re-attempt, address, prepaid, return, STOP | Built and tested |
+| Test hooks `/api/eval/...` | Built, tested, live |
+| Re-attempt, address, prepaid, return, STOP | Built, tested, live |
 | Safe writes: no double booking after a lost answer or a restart | Built and tested on SQLite and Postgres |
 | Four languages, with date, slot and address rules | Built and tested |
 | Ops console, takeover, finish by hand, metrics | Built and tested |
 | **Bonus: daily report for Ritu**, with cost per rescue against her ₹10 limit, and CSV | Built and tested |
 | Customer chat page (a web page, not real WhatsApp) | Built and tested |
-| Poller, webhook, one reminder, hand-over to ops | Built and tested. On the live site they run only on the simulated TMS |
+| Poller, webhook, one reminder, hand-over to ops | Built and tested. Not yet proven on the live site with the real TMS |
 | LLM fallback (Gemini) | Built and tested with a fake LLM. Never called for real yet |
 
 ## Evaluation

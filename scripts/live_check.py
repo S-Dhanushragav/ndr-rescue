@@ -75,6 +75,8 @@ def run(name):
     after = shipment(awb)
     if expected is None:
         passed = before == after and len(replies) == 1
+        if name == "discount":  # no write is not enough: it must also say no
+            passed = passed and "cannot offer discounts" in replies[0]
     else:
         passed = before != after and all(text.lower() in after.lower() for text in expected)
     if name == "stop":

@@ -13,23 +13,14 @@ Last update: 26 December 2026.
 | 6 Poller, webhook, reminder | Built, deployed, runs on the simulated TMS only. Missing: a TMS key |
 | 7 Documents and release | Written. The final live check is missing |
 
-## Blockers
-1. **TMS key.** `POST /v1/sandbox/tenants` returned `500 INTERNAL` on every try on 26 December
-   (about 60). Invalid JSON gets a proper 400, so the fault is inside the TMS.
+## Next
+1. `TMS_API_KEY` on Render. This switches demo mode off and starts polling.
+2. Register the webhook with the TMS, and see one new NDR arrive without a manual step.
+3. Check on the live site that exactly one reminder is sent.
+4. Optional: `LLM_API_KEY` on Render, then one real call.
 
-## When we have a key
-1. Put it in `.env` and on Render as `TMS_API_KEY`. This also switches demo mode off.
-2. Probe the sandbox, write `docs/tms_findings.md`, fix the guesses below.
-3. Run `python scripts/live_check.py`.
-4. Set `POLLER_ENABLED` to `"true"` in `render.yaml`, register the webhook, check one reminder.
-
-## Guesses to check against the real TMS
-- `tms_client.all_ndrs`: `next_page` is a page number. It is found at any depth in the answer.
-- `writes.seen_in_timeline`: timeline entries contain the date and slot, or line1 and
-  pincode, exactly as we sent them. A wrong guess leaves a write uncertain, not lost.
-- `agent.is_serviceable`: the pincode answer has a field whose name contains "servic".
-- `console.full_ndr`: the sandbox and webhook answers contain an NDR or at least its AWB.
-- `fake_tms`: reply formats and error codes for shipments, pincodes and writes.
+The TMS returned 500 for every new key on 26 December until about 17:05 IST. The formats we had
+guessed are now checked, see `docs/tms_findings.md`. Still a guess: the body of a webhook event.
 
 ## Decisions
 - Plain settings are changed in `render.yaml`, not in the dashboard, because a Blueprint sync
