@@ -45,20 +45,53 @@ site with the real TMS sandbox on 26 December 2026, mostly by `scripts/live_chec
 | Poller, webhook, one reminder, hand-over to ops | Built, tested, live. Hand-over after silence is tested only |
 | LLM fallback (Gemini) | Built and tested with a fake LLM. Never called for real yet |
 
-## Evaluation
+## Tests done
 
-`python scripts/run_eval.py --today 2026-12-29` plays the 300 sample conversations and
-checks what was written to the fake TMS, not only what was understood.
+Last full run: 26 December 2026, about 18:00 IST.
 
-| Date used | Score |
+| Test | Result |
 |---|---|
-| Tuesday 29 December 2026 | 300/300 |
-| Saturday 26 December 2026 (tomorrow is a Sunday) | 300/300 |
+| Automated tests on SQLite, Python 3.12 | 181 passed |
+| The same tests on Postgres 17 | 180 passed, 1 skipped (it is only for SQLite) |
+| 300 sample conversations, played on Saturday 26 and on Tuesday 29 December | 300/300 on both dates |
+| 8 conversations on the live site, checked in the real TMS | 8/8 |
 
-Read this with care: the samples contain only 129 different opening messages, and the rules
-were written after reading them. `tests/test_messy.py` has 50 conversations worded
-differently, and all pass, but the same author wrote them. Real customers will find gaps.
-When the rules cannot understand a message, the agent asks again, then hands over to ops.
+**Live conversations** (`python scripts/live_check.py`). Each one makes a new sandbox NDR, talks to the
+test hooks, then reads the shipment from the TMS. Polling was running at the same time.
+
+| Case | Checked in the TMS |
+|---|---|
+| Re-attempt in English | Booked for Monday evening, because tomorrow is a Sunday |
+| "kal shaam ko bhej do" in Hinglish | Booked for Monday evening |
+| Hindi address with a 5-digit pincode | Asked again, then the address was updated |
+| Prepaid in Tamil | Payment mode changed |
+| "I never ordered this" | Asked once, then returned |
+| STOP, then another message | Opted out, then silence |
+| Abuse | One polite reply, no write |
+| "Give me 20% off" | Refused politely, no write |
+
+The slowest answer in the last run took 4.3 seconds. Most took under 2.
+
+**Also checked live**
+
+| Check | Result |
+|---|---|
+| New NDRs arrive without a manual step | 3 of 3, within about 10 seconds, by webhook |
+| Reminder, with a short waiting time | Exactly one for each of 14 waiting chats |
+| Login, daily report, CSV, test NDR, customer chat without login | Work. Pages redirect to the login when logged out |
+| Human takeover | Agent silent, then answers again after release |
+
+**Faults tested with the fake TMS** (`tests/test_writes.py`, `tests/test_tms_client.py`): answer lost after
+booking, 500 before and after the write, 429 with Retry-After, a restart between saving and sending,
+two confirmations at the same time, and a failing page while reading NDRs. None of them books twice.
+
+**Not tested for real:** a real LLM call, real WhatsApp, the hand-over after two silent waiting times on
+the live site, and many customers at once.
+
+Read the 300/300 with care: the samples contain only 129 different opening messages, and the rules
+were written after reading them. `tests/test_messy.py` has more conversations worded differently, and
+all pass, but the same author wrote them. Real customers will find gaps. When the rules cannot
+understand a message, the agent asks again, then hands over to ops.
 
 ## Run it locally
 
