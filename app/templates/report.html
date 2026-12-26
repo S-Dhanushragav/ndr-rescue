@@ -1,0 +1,31 @@
+{% extends "base.html" %}{% block title %}Report for {{ r.day.strftime("%d %b %Y") }}{% endblock %}
+{% macro group(title, first, rows) %}<div class="card scroll"><h2>{{ title }}</h2><table>
+<thead><tr><th>{{ first }}</th><th>Contacted</th><th>Rescued</th><th>Rescued %</th><th>Returned</th><th>Needs a human</th><th>Cost per rescue</th></tr></thead><tbody>
+{% for name, s in rows %}<tr><td>{{ name|nice }}</td><td>{{ s.contacted }}</td><td>{{ s.rescued }}</td><td>{{ s.rescued_percent ~ "%" if s.rescued_percent is not none else "-" }}</td><td>{{ s.returned }}</td><td>{{ s.waiting }}</td><td>{{ "₹%.2f"|format(s.cost_per_rescue) if s.cost_per_rescue is not none else "-" }}</td></tr>
+{% else %}<tr><td colspan="7">No conversations started on this day.</td></tr>{% endfor %}</tbody></table></div>{% endmacro %}
+{% block body %}
+<style>@media print { header, .noprint { display:none !important } body { background:#fff } .card { break-inside:avoid } }</style>
+<header><a href="/console">Back to the list</a><b>Daily report</b><form method="post" action="/logout"><button class="quiet">Log out</button></form></header>
+<main>
+<div class="row noprint" style="margin-bottom:16px">
+<a href="/console/report?day={{ before }}">Day before</a>
+<form class="row" method="get" action="/console/report"><input type="date" name="day" value="{{ r.day }}" max="{{ today }}" aria-label="Day"><button class="quiet">Show</button></form>
+{% if r.day < today %}<a href="/console/report?day={{ after }}">Day after</a>{% endif %}
+<a href="/console/report.csv?day={{ r.day }}">Download CSV</a><button class="quiet" onclick="print()">Print</button></div>
+<div class="card"><h2 style="font-size:20px">{{ r.day.strftime("%A, %d %B %Y") }}</h2>
+{% set t = r.total %}
+{% if t.contacted %}<p>We contacted <b>{{ t.contacted }}</b> customers and rescued <b>{{ t.rescued }}</b> deliveries ({{ t.rescued_percent }}%). {{ t.returned }} will be returned, and {{ t.waiting }} {{ "needs" if t.waiting==1 else "need" }} a person now.</p>
+{% if t.cost_per_rescue is none %}<p>No rescue yet, so there is no cost per rescue. Messages cost about ₹{{ "%.2f"|format(t.cost) }} so far.</p>
+{% else %}<p><span class="tag {{ 'rejected' if r.over_limit else 'confirmed' }}">{{ "Above" if r.over_limit else "Within" }} the ₹{{ limit }} limit</span> Each rescue cost about <b>₹{{ "%.2f"|format(t.cost_per_rescue) }}</b> in messages and AI.</p>
+<p>If these {{ t.rescued }} deliveries succeed, the brands avoid about <b>₹{{ r.saving[0] }} to ₹{{ r.saving[1] }}</b> of return freight.</p>{% endif %}
+{% if t.minutes is not none %}<p>Half of the solved chats were solved within {{ t.minutes }} minutes.</p>{% endif %}
+{% else %}<p>No conversations started on this day.</p>{% endif %}
+<p class="soft">Counts chats that started on this day in India, with their result so far. Costs are estimates: ₹0.115 for each message, plus AI tokens. Staff time is not included. Test-hook chats are left out.</p></div>
+{{ group("By brand", "Brand", r.brands) }}
+{{ group("By failure reason", "Reason", r.reasons) }}
+<div class="two"><div class="card scroll"><h2>Last 7 days</h2><table><thead><tr><th>Day</th><th>Contacted</th><th>Rescued</th><th>Rescued %</th></tr></thead><tbody>
+{% for day, s in r.week %}<tr><td><a href="/console/report?day={{ day }}">{{ day.strftime("%a %d %b") }}</a></td><td>{{ s.contacted }}</td><td>{{ s.rescued }}</td><td>{{ s.rescued_percent ~ "%" if s.rescued_percent is not none else "-" }}</td></tr>{% endfor %}</tbody></table></div>
+<div class="card scroll"><h2>Why chats went to a person</h2><table><tbody>
+{% for reason, count in r.handovers %}<tr><td>{{ reason|nice }}</td><td>{{ count }}</td></tr>{% else %}<tr><td>None were handed over.</td></tr>{% endfor %}</tbody></table>
+<p class="soft">Includes chats that were solved later.</p></div></div>
+</main>{% endblock %}

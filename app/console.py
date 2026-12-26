@@ -1,18 +1,16 @@
 """Pages: login, the ops console, and the customer chat."""
 import hmac
 import json
-from datetime import datetime
+from datetime import date, datetime, timedelta
 from pathlib import Path
-from statistics import median
-from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Form, HTTPException, Request
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 from itsdangerous import BadSignature, URLSafeTimedSerializer
 from sqlalchemy import func, select
 
-from app import agent, config, replies, writes
+from app import agent, config, replies, report, writes
 from app.demo_tms import DEMO, DEMO_KEY, client_for
 from app.masking import mask_phone
 from app.models import Conversation, Event, Message, Ndr, Session, TmsWrite, save_ndr, save_tenant
@@ -20,10 +18,8 @@ from app.tms_client import TmsError
 
 router = APIRouter()
 pages = Jinja2Templates(directory=Path(__file__).parent / "templates")  # escapes all text in .html files
-IST = ZoneInfo("Asia/Kolkata")
+IST = report.IST
 COOKIE, LOGIN_SECONDS = "ops_login", 12 * 3600
-MESSAGE_COST_INR = 0.115
-TOKEN_COST_INR = 0.00005  # rough: about 50 rupees per million tokens
 STATES = ["collecting", "awaiting_confirm", "resolved", "handed_to_ops", "opted_out", "closed"]
 
 pages.env.filters["ist"] = lambda t: t.astimezone(IST).strftime("%d %b %H:%M") if t else ""
@@ -102,28 +98,49 @@ def logout():
 # ---------- metrics ----------
 
 def metrics(include_eval=False):
-    """As defined in CLAUDE.md. Test-hook conversations are left out unless asked for."""
+    """The cards on top of the list, for all days together."""
+    sources = shown_sources(include_eval)
     with Session() as session:
-        shown = Conversation.source.in_(shown_sources(include_eval))
-        query = select(Conversation).where(shown)
-        messages = select(func.count(Message.id)).join(Conversation, Conversation.id == Message.conversation_id) \
-            .where(Message.sender != "customer", shown)
-        rows = session.scalars(query).all()
-        opened = set(session.scalars(select(Message.conversation_id).where(Message.sender == "agent").distinct()))
-        sent = session.scalar(messages)
-    contacted = [c for c in rows if c.id in opened]
-    resolved = [c for c in contacted if c.outcome]
-    rescued = [c for c in resolved if c.outcome in ("reattempt", "address", "prepaid")]
-    minutes = [(c.resolved_at - c.created_at).total_seconds() / 60 for c in resolved if c.resolved_at]
-    cost = sent * MESSAGE_COST_INR + sum(c.llm_tokens for c in rows) * TOKEN_COST_INR
+        rows = session.scalars(select(Conversation).where(Conversation.source.in_(sources))).all()
+        total = report.summarise(rows, report.messages_sent(session, sources))
+    per_rescue, percent, minutes = total["cost_per_rescue"], total["rescued_percent"], total["minutes"]
     return {
-        "Contacted": len(contacted),
-        "Resolved": len(resolved),
-        "Rescued": len(rescued),
-        "Rescued %": f"{100 * len(rescued) / len(contacted):.0f}%" if contacted else "-",
-        "Median time to resolve": f"{median(minutes):.0f} min" if minutes else "-",
-        "Cost per rescue (estimate)": f"₹{cost / len(rescued):.2f}" if rescued else "-",
+        "Contacted": total["contacted"],
+        "Resolved": total["resolved"],
+        "Rescued": total["rescued"],
+        "Rescued %": "-" if percent is None else f"{percent}%",
+        "Median time to resolve": "-" if minutes is None else f"{minutes} min",
+        "Cost per rescue (estimate)": "-" if per_rescue is None else f"₹{per_rescue:.2f}",
     }
+
+
+# ---------- daily report ----------
+
+def report_day(day):
+    today = datetime.now(IST).date()
+    try:
+        return min(date.fromisoformat(day), today) if day else today
+    except ValueError:
+        return today
+
+
+@router.get("/console/report", response_class=HTMLResponse)
+def report_page(request: Request, day: str = ""):
+    require_login(request)
+    chosen = report_day(day)
+    return pages.TemplateResponse(request, "report.html", {
+        "r": report.daily_report(chosen, shown_sources(False)), "limit": report.COST_LIMIT_INR, "today": report_day(""),
+        "before": chosen - timedelta(days=1), "after": chosen + timedelta(days=1)})
+
+
+@router.get("/console/report.csv")
+def report_csv(request: Request, day: str = ""):
+    require_login(request)
+    chosen = report_day(day)
+    text = report.as_csv(report.daily_report(chosen, shown_sources(False)), pages.env.filters["nice"])
+    # Someone may forward the file without the page, so the file name says when it is a demo.
+    name = f"{'DEMO-' if config.demo_on() else ''}ndr-report-{chosen}.csv"
+    return Response(text, media_type="text/csv; charset=utf-8", headers={"Content-Disposition": f'attachment; filename="{name}"'})
 
 
 # ---------- list ----------

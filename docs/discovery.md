@@ -37,7 +37,7 @@ are leaving because of it.
 | Median time to resolve | not given | under 2 hours |
 | Cost per rescue | not given | below INR 10 |
 
-The console shows contacted, resolved, rescued, time to resolve and estimated cost. It cannot
+The console and the daily report show contacted, rescued, time to resolve and estimated cost. They cannot
 show the return rate or re-attempt success: those need the final delivery result.
 **In week 1, first measure the missing baselines.**
 

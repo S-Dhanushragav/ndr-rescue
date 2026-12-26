@@ -47,6 +47,7 @@ No React, Redis or Celery.
     app/console.py       login, ops console, customer chat page
     app/demo_tms.py      simulated TMS for the live demo, only while there is no TMS key
     app/webhook.py       ndr.created events
+    app/report.py        metric definitions and the daily report
     app/worker.py        poller, reminders, retry of pending writes
     app/templates/       HTML
     neon.ts              Neon project config; `neon deploy` writes .env.neon

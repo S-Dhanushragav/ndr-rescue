@@ -21,6 +21,7 @@ every request for a key on 26 December 2026, so **nothing has run against the re
 | Safe writes: no double booking after a lost answer or a restart | Built and tested on SQLite and Postgres |
 | Four languages, with date, slot and address rules | Built and tested |
 | Ops console, takeover, finish by hand, metrics | Built and tested |
+| **Bonus: daily report for Ritu**, with cost per rescue against her ₹10 limit, and CSV | Built and tested |
 | Customer chat page (a web page, not real WhatsApp) | Built and tested |
 | Poller, webhook, one reminder, hand-over to ops | Built and tested. On the live site they run only on the simulated TMS |
 | LLM fallback (Gemini) | Built and tested with a fake LLM. Never called for real yet |
@@ -100,6 +101,7 @@ I used Claude Code to write most of this code from my rules in `CLAUDE.md` and m
 | 5 | Claude Code | Ops console, customer chat, login, metrics |
 | 6 | Claude Code | Poller, webhook, one reminder, catch-up at startup |
 | 7 | Claude Code | These documents, the secret scan, and demo mode |
+| Bonus | Claude Code | Daily report page and CSV |
 
 At run time, the only AI is the optional Gemini fallback. It sees masked text and picks from a
 fixed list. It never writes to a customer.
