@@ -243,10 +243,18 @@ def save_tenant(api_key, is_eval=False):
     return insert_or_find(row, select(Tenant).where(Tenant.key_hash == key_hash))
 
 
+def opt_out_hash(raw):
+    """Who a STOP belongs to: the phone number, so it covers all of a customer's shipments.
+    Test NDRs from POST /v1/sandbox/ndr (AWB "DLVS...") all share ONE phone number, although
+    they stand for different customers. For them STOP covers only that shipment."""
+    phone, awb = raw["customer"]["phone"], raw["awb"]
+    return private_hash(f"{phone}|{awb}" if awb.startswith("DLVS") else phone)
+
+
 def save_ndr(tenant_id, raw):
     row = Ndr(
         tenant_id=tenant_id, ndr_id=raw["ndr_id"], awb=raw["awb"], brand=raw["brand"],
-        reason_code=raw["reason_code"], phone_hash=private_hash(raw["customer"]["phone"]), raw=raw,
+        reason_code=raw["reason_code"], phone_hash=opt_out_hash(raw), raw=raw,
     )
     query = select(Ndr).where(Ndr.tenant_id == tenant_id, Ndr.ndr_id == raw["ndr_id"])
     return insert_or_find(row, query)

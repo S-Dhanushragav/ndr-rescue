@@ -34,6 +34,18 @@ def make_ndr(number, brand, item, reason, language, city, pincode, name="Demo Cu
     }
 
 
+def timeline_entry(action, body):
+    """The same event names and texts as the real TMS, see docs/tms_findings.md."""
+    if action == "reattempt":
+        note = f": {body['note']}" if body.get("note") else ""
+        return {"event": "REATTEMPT_SCHEDULED", "detail": f"{body['date']} {body['slot']}{note}"}
+    if action == "address":
+        return {"event": "ADDRESS_UPDATED", "detail": f"{body['line1']}, {body['pincode']}"}
+    if action == "rto":
+        return {"event": "RTO_CONFIRMED", "detail": body.get("reason", "")}
+    return {"event": {"payment-mode": "PAYMENT_LINK_SENT", "opt-out": "CUSTOMER_OPTED_OUT"}[action], "detail": ""}
+
+
 class DemoTms:
     def __init__(self):
         self.answers = {}        # idempotency key -> answer already given
@@ -64,7 +76,7 @@ class DemoTms:
         if key in self.answers:
             return httpx.Response(200, json=self.answers[key])  # already done, so not done again
         self.answers[key] = {"ok": True}
-        self.timelines.setdefault(awb, []).append({"event": action, "detail": body})
+        self.timelines.setdefault(awb, []).append(timeline_entry(action, body))
         if awb in self.lose_answer:
             self.lose_answer.discard(awb)
             raise httpx.ReadTimeout("simulated lost answer", request=request)

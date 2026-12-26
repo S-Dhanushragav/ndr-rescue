@@ -117,11 +117,12 @@ def deliver(write_id, client):
 
 def seen_in_timeline(write, client):
     """True: the TMS shows our write. False: it does not. None: we could not find out."""
-    # ASSUMPTION until the sandbox is probed: entries contain the values we sent.
-    # The other actions have no unique value to look for, so for them we never claim success.
-    wanted = {"reattempt": ("date", "slot"), "address": ("line1", "pincode")}.get(write.action)
-    if not wanted:
-        return None
+    # Checked on the real sandbox, see docs/tms_findings.md. Example entry:
+    # {"event": "REATTEMPT_SCHEDULED", "detail": "2026-12-28 evening: note"}
+    event, fields = {
+        "reattempt": ("REATTEMPT_SCHEDULED", ("date", "slot")), "address": ("ADDRESS_UPDATED", ("line1", "pincode")),
+        "prepaid": ("PAYMENT_LINK_SENT", ()), "rto": ("RTO_CONFIRMED", ()), "opt_out": ("CUSTOMER_OPTED_OUT", ()),
+    }[write.action]
     try:
         shipment = client.get_shipment(write.awb, tries=3, budget=8)
     except TmsError:
@@ -130,8 +131,7 @@ def seen_in_timeline(write, client):
     if not isinstance(timeline, list):
         return None
     for entry in timeline:
-        entry_text = json.dumps(entry, ensure_ascii=False)
-        if all(write.payload[field] in entry_text for field in wanted):
+        if entry.get("event") == event and all(write.payload[field] in str(entry.get("detail")) for field in fields):
             return True
     return False
 

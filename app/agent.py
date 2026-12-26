@@ -398,8 +398,8 @@ def address_step(turn, bad_pincode=False):
 
 
 def is_serviceable(body):
-    # ASSUMPTION until the sandbox is probed: one field name starts with "servic".
-    # If there is none, a 200 answer means yes, and the TMS still checks the write.
+    # Real answer: {"pincode": "560038", "valid": true, "serviceable": true}.
+    # If the field is missing, a 200 answer means yes, and the TMS still checks the write.
     for value in [body] + [v for v in body.values() if isinstance(v, dict)]:
         for name, answer in value.items():
             if "servic" in name.lower():

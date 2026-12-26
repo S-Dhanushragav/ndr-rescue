@@ -93,7 +93,7 @@ def test_database_itself_refuses_a_second_reattempt(ndr, tms):
 def test_rejected_date_is_not_retried_and_allows_a_new_date(ndr, tms):
     rejected = book(ndr, tms, {**EVENING, "date": "2027-01-03"})  # a Sunday
     assert (rejected.status, rejected.attempts) == ("rejected", 1)
-    assert "INVALID_DATE" in rejected.last_error
+    assert "BAD_DATE" in rejected.last_error
     assert book(ndr, tms).status == "confirmed"
 
 
@@ -128,9 +128,10 @@ def test_refusal_after_a_lost_answer_checks_the_timeline(ndr, tms, monkeypatch):
     assert book(ndr, tms).status == "confirmed"
 
 
-def test_prepaid_is_never_claimed_without_an_answer(ndr, tms):
-    tms.fail("/payment-mode", "timeout_after", times=4)
-    assert book(ndr, tms, {"mode": "prepaid"}, "prepaid").status == "uncertain"
+@pytest.mark.parametrize("fault,status", [("timeout_after", "confirmed"), ("500_before", "uncertain")])
+def test_prepaid_is_claimed_only_when_the_timeline_shows_it(ndr, tms, fault, status):
+    tms.fail("/payment-mode", fault, times=4)
+    assert book(ndr, tms, {"mode": "prepaid"}, "prepaid").status == status
 
 
 def test_one_broken_write_does_not_stop_the_others(ndr, tms):

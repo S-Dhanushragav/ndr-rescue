@@ -10,6 +10,7 @@ from zoneinfo import ZoneInfo
 
 import httpx
 
+from app.demo_tms import timeline_entry
 from app.tms_client import RateLimiter, TmsClient
 
 IST = ZoneInfo("Asia/Kolkata")
@@ -37,7 +38,7 @@ class FakeTms:
         self.limiter = RateLimiter()
         self.ndrs = {}       # api key -> list of NDRs
         self.done = []       # writes really carried out: (api key, awb, action, body)
-        self.answers = {}    # (api key, idempotency key) -> (body, reply) already given
+        self.answers = {}    # (api key, idempotency key) -> reply already given
         self.requests = []   # every request: (time, api key, method, path, idempotency key)
         self.faults = []     # used up one by one: (text in the URL, kind, value)
         self.bad_pincodes = {"999999"}
@@ -108,33 +109,32 @@ class FakeTms:
                 rows = [row for row in rows if row["awb"] == params["awb"]]
             page, size = int(params.get("page", 1)), int(params.get("per_page", 50))
             more = page * size < len(rows)
-            return 200, {"ndrs": rows[(page - 1) * size:page * size], "next_page": page + 1 if more else None}
+            return 200, {"data": rows[(page - 1) * size:page * size], "next_page": page + 1 if more else None}
         if path.startswith("/v1/pincodes/"):
             pincode = path.split("/")[-1]
             if len(pincode) != 6 or not pincode.isdigit():
-                return 400, error("INVALID_PINCODE")
-            return 200, {"pincode": pincode, "serviceable": pincode not in self.bad_pincodes}
+                return 200, {"pincode": pincode, "valid": False, "serviceable": False}
+            return 200, {"pincode": pincode, "valid": True, "serviceable": pincode not in self.bad_pincodes}
         awb = path.split("/")[-1]
         if not any(row["awb"] == awb for row in rows):
             return 404, error("NOT_FOUND")
-        timeline = [{"event": action, "detail": body} for key, a, action, body in self.done if (key, a) == (api_key, awb)]
+        timeline = [timeline_entry(action, body) for key, a, action, body in self.done if (key, a) == (api_key, awb)]
         return 200, {"awb": awb, "status": "ndr", "timeline": timeline}
 
     def write(self, api_key, path, body, idem):
         if idem and (api_key, idem) in self.answers:
-            old_body, reply = self.answers[(api_key, idem)]
-            return reply if old_body == body else (409, error("KEY_REUSED"))
+            return self.answers[(api_key, idem)]  # the real TMS replays even if the body is different
         _, _, _, awb, action = path.split("/")
         reply = 200, {"ok": True}
         if action == "reattempt" and not self.date_allowed(body["date"]):
-            reply = 422, error("INVALID_DATE")
+            reply = 422, error("BAD_DATE")
         elif action == "address" and body["pincode"] in self.bad_pincodes:
-            reply = 422, error("PINCODE_NOT_SERVICEABLE")
+            reply = 422, error("NOT_SERVICEABLE")
         else:
             # Like the real story: a second re-attempt with a new key IS booked twice.
             self.done.append((api_key, awb, action, body))
         if idem:
-            self.answers[(api_key, idem)] = (body, reply)
+            self.answers[(api_key, idem)] = reply
         return reply
 
     def date_allowed(self, value):

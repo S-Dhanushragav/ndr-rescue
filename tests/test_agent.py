@@ -102,6 +102,13 @@ def test_stop_blocks_other_shipments_of_the_same_phone_and_tenant(tms):
     assert Chat(tms, api_key="key-b", **same_phone).opening != []
 
 
+def test_stop_on_one_sandbox_test_ndr_does_not_silence_the_next(tms):
+    shared = {"customer": {"name": "Kavya Sharma", "phone": "9167021521", "preferred_language": "en"}}
+    first = Chat(tms, awb="DLVS00000001", **shared)
+    assert first.say("STOP") and first.say("hello?") == ""
+    assert Chat(tms, awb="DLVS00000002", **shared).opening != []
+
+
 def test_stop_works_even_when_the_tms_is_down(tms):
     chat = Chat(tms)
     tms.fail("/opt-out", "500_before", times=50)
