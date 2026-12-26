@@ -9,13 +9,12 @@ Last update: 26 December 2026.
 | 2 TMS client and safe writes | Done. Real re-attempts booked on the sandbox |
 | 3 Agent and test hooks | Done. All 8 live cases pass on the real TMS |
 | 4 Messy cases and LLM fallback | Built, deployed. Live check passes with no LLM key. Missing: a real LLM call |
-| 5 Console and customer chat | Built, deployed, owner has logged in. Live takeover not checked yet |
+| 5 Console and customer chat | Done. Login, report, test NDR, takeover and release checked live |
 | 6 Poller, webhook, reminder | Done. Live: 2,000 NDRs loaded, 3 of 3 new NDRs arrived by webhook, one reminder per silent chat |
 | 7 Documents and release | Written. Final check once polling runs on the real TMS |
 
 ## Next
 1. Optional: `LLM_API_KEY` on Render, then one real call.
-2. Take over one chat on the live site and check that the agent stays silent.
 
 The TMS returned 500 for every new key on 26 December until about 17:05 IST. How the real TMS
 behaves is in `docs/tms_findings.md`.

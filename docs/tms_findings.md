@@ -1,6 +1,8 @@
 # TMS findings
 
 Probed on the real sandbox on 26 Dec 2026. Facts only.
+The sandbox moved to a new address that evening (`TMS_BASE_URL`). Old keys do not work there. The docs page
+is identical, and `scripts/live_check.py` was run again on the new address.
 
 ## Reading
 - `GET /v1/ndr` -> `{"data": [...], "page", "per_page", "total", "next_page"}`. A new key has 2,000
