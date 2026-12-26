@@ -167,7 +167,9 @@ More limits are listed in [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## AI usage log
 
-I used Claude Code to write most of this code from my rules in `CLAUDE.md` and my phase plan.
+I directed this project: the scope, the safety and conversation rules in `CLAUDE.md`, the phase plan,
+and choices such as the hosting and the bonus report. I used Claude Code as my coding assistant to
+turn that plan into code faster, test it, and improve it.
 
 | Phase | Tool | What it did |
 |---|---|---|
