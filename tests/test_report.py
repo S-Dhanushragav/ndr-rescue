@@ -54,7 +54,7 @@ def test_a_day_starts_at_midnight_in_india(tms):
     Chat(tms)
     assert report.daily_report(DAY, OURS)["total"]["contacted"] == 1
     week = report.daily_report(DAY + timedelta(days=1), OURS)["week"]
-    assert [s["contacted"] for _, s in week] == [0, 0, 0, 0, 0, 1, 1]
+    assert [s["contacted"] for _, s in week] == [1, 1, 0, 0, 0, 0, 0]  # newest day first
 
 
 def test_empty_day():

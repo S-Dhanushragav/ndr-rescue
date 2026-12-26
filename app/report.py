@@ -74,7 +74,7 @@ def daily_report(day, sources):
         "day": day, "total": total, "saving": [total["rescued"] * cost for cost in RETURN_COST_INR],
         "over_limit": total["cost_per_rescue"] is not None and total["cost_per_rescue"] > COST_LIMIT_INR,
         "brands": table(by_brand, sent), "reasons": table(by_reason, sent), "handovers": handovers.most_common(),
-        "week": [(week_start + timedelta(days=n), summarise(by_day[week_start + timedelta(days=n)], sent)) for n in range(7)],
+        "week": [(week_start + timedelta(days=n), summarise(by_day[week_start + timedelta(days=n)], sent)) for n in range(6, -1, -1)],
     }
 
 
