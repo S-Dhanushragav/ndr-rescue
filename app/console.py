@@ -26,7 +26,17 @@ pages.env.filters["ist"] = lambda t: t.astimezone(IST).strftime("%d %b %H:%M") i
 NAMES = {"en": "English", "hi": "Hindi", "ta": "Tamil", "rto": "Return to seller", "COD_NOT_READY": "COD not ready",
          "reattempt": "Re-attempt", "tms_attempt": "TMS attempt", "tms_confirmed": "TMS confirmed", "tms_rejected": "TMS rejected",
          "tms_uncertain": "TMS uncertain", "TMS write uncertain": "TMS write uncertain", "TMS refused the write": "TMS refused the write"}
-pages.env.filters["nice"] = lambda value: NAMES.get(value) or str(value or "").replace("_", " ").capitalize()
+
+
+def nice(value):
+    """Plain words for a code. Mixed-case text, such as the brand boAt, is already a name."""
+    value = str(value or "")
+    if value in NAMES:
+        return NAMES[value]
+    return value.replace("_", " ").capitalize() if value.islower() or value.isupper() else value
+
+
+pages.env.filters["nice"] = nice
 
 
 pages.env.globals["demo_on"] = config.demo_on

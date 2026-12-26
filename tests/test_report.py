@@ -84,3 +84,9 @@ def test_pages_need_login_and_open(monkeypatch, tms):
     assert web.get("/console/report?day=2020-01-01").status_code == 200
     answer = web.get("/console/report.csv?day=2026-12-01")
     assert answer.headers["content-type"].startswith("text/csv") and "ndr-report-2026-12-01.csv" in answer.headers["content-disposition"]
+
+
+def test_names_are_readable():
+    from app.console import nice
+    assert [nice(x) for x in ("boAt", "CUSTOMER_REFUSED", "COD_NOT_READY", "no reply", None)] == \
+        ["boAt", "Customer refused", "COD not ready", "No reply", ""]

@@ -14,11 +14,11 @@
 <a href="/console/report.csv?day={{ r.day }}">Download CSV</a><button class="quiet" onclick="print()">Print</button></div>
 <div class="card"><h2 style="font-size:20px">{{ r.day.strftime("%A, %d %B %Y") }}</h2>
 {% set t = r.total %}
-{% if t.contacted %}<p>We contacted <b>{{ t.contacted }}</b> customers and rescued <b>{{ t.rescued }}</b> deliveries ({{ t.rescued_percent }}%). {{ t.returned }} will be returned, and {{ t.waiting }} {{ "needs" if t.waiting==1 else "need" }} a person now.</p>
+{% if t.contacted %}<p>We contacted <b>{{ t.contacted }}</b> {{ "customer" if t.contacted==1 else "customers" }} and rescued <b>{{ t.rescued }}</b> {{ "delivery" if t.rescued==1 else "deliveries" }} ({{ t.rescued_percent }}%). {{ t.returned }} will be returned, and {{ t.waiting }} {{ "needs" if t.waiting==1 else "need" }} a person now.</p>
 {% if t.cost_per_rescue is none %}<p>No rescue yet, so there is no cost per rescue. Messages cost about ₹{{ "%.2f"|format(t.cost) }} so far.</p>
 {% else %}<p><span class="tag {{ 'rejected' if r.over_limit else 'confirmed' }}">{{ "Above" if r.over_limit else "Within" }} the ₹{{ limit }} limit</span> Each rescue cost about <b>₹{{ "%.2f"|format(t.cost_per_rescue) }}</b> in messages and AI.</p>
-<p>If these {{ t.rescued }} deliveries succeed, the brands avoid about <b>₹{{ r.saving[0] }} to ₹{{ r.saving[1] }}</b> of return freight.</p>{% endif %}
-{% if t.minutes is not none %}<p>Half of the solved chats were solved within {{ t.minutes }} minutes.</p>{% endif %}
+<p>If {{ "this delivery succeeds" if t.rescued==1 else "these %d deliveries succeed"|format(t.rescued) }}, the brands avoid about <b>₹{{ r.saving[0] }} to ₹{{ r.saving[1] }}</b> of return freight.</p>{% endif %}
+{% if t.minutes is not none %}<p>Half of the solved chats were solved within {{ "a minute" if t.minutes <= 1 else t.minutes ~ " minutes" }}.</p>{% endif %}
 {% else %}<p>No conversations started on this day.</p>{% endif %}
 <p class="soft">Counts chats that started on this day in India, with their result so far. Costs are estimates: ₹0.115 for each message, plus AI tokens. Staff time is not included. Test-hook chats are left out.</p></div>
 {{ group("By brand", "Brand", r.brands) }}
