@@ -13,7 +13,7 @@ Run the tests with `python -m pytest`.
 ## Hosting and its limits
 
 The live app runs on Render's free web service (Singapore), described in
-`render.yaml`. Data is stored in an external free Postgres database. Local work uses
+`render.yaml`. Data is stored in an external free Neon Postgres database. Local work uses
 SQLite.
 
 - **It sleeps.** Render stops a free service after 15 minutes without visitors, and
@@ -28,4 +28,4 @@ SQLite.
 
 | Phase | Tool | What it did |
 |---|---|---|
-| 0 | Claude Code | Render Blueprint, commit in `/healthz`, tests, hosting notes |
+| 0 | Claude Code | Render Blueprint, commit and database check in `/healthz`, Neon Postgres setup, tests, hosting notes |

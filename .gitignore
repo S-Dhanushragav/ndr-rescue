@@ -12,3 +12,5 @@ data/ndr_events.jsonl
 .DS_Store
 .vscode/
 .idea/
+.neon
+node_modules/

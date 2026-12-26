@@ -19,7 +19,7 @@ templates with a little vanilla JS polling. One uvicorn worker, one background t
 No React, Redis or Celery.
 
 ## Database and hosting
-- Live: Render free web service, no disk, with an external free Postgres (psycopg 3)
+- Live: Render free web service, no disk, with free Neon Postgres (psycopg 3)
   through DATABASE_URL. Local: SQLite in WAL mode with a busy timeout.
 - Every database rule must work on both: use plain SQLAlchemy, unique constraints and
   partial unique indexes with both sqlite_where and postgresql_where. Set SQLite
@@ -47,6 +47,7 @@ No React, Redis or Celery.
     app/console.py       login, ops console, customer chat page
     app/worker.py        poller, reminders, retry of pending writes
     app/templates/       HTML
+    neon.ts              Neon project config; `neon deploy` writes .env.neon
     render.yaml          Render Blueprint: service and plain settings, no secrets
     scripts/run_eval.py  scores sample conversations
     tests/fake_tms.py    fake TMS with fault injection
