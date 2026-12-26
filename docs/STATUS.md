@@ -1,54 +1,42 @@
 # Status
 
-| Phase | State | Time |
-|---|---|---|
-| 0 Deployment base | done, live check passed 2026-12-26 14:05 IST | about 1 h 35 min of clock time, mostly account setup (plan: 15 min) |
-| 1 Probe the TMS | blocked: no sandbox key | in progress |
-| 2 TMS client and safe writes | code live, 32 tests pass on SQLite and Postgres (one is SQLite only). Not done: one real re-attempt needs a key | about 15 min |
-| 3 Agent and test hooks | not started | |
-| 4 Messy cases and LLM fallback | not started | |
-| 5 Ops console and customer chat | not started | |
-| 6 Poller, webhook, reminder | not started | |
-| 7 Documents and release | not started | |
+Last update: 26 December 2026.
 
-Started: 2026-12-26 about 12:30 IST. Budget: 5 hours.
+| Phase | State |
+|---|---|
+| 0 Deployment base | Done, live check passed |
+| 1 Probe the TMS | **Blocked.** The sandbox does not create keys, so `docs/tms_findings.md` does not exist |
+| 2 TMS client and safe writes | Built, live, tests pass. Missing: one real re-attempt |
+| 3 Agent and test hooks | Built, deployed. Missing: `scripts/live_check.py` against the real TMS |
+| 4 Messy cases and LLM fallback | Built, deployed. Missing: a real LLM call, live check with a key |
+| 5 Console and customer chat | Built, deployed. Missing: live login check, needs the Render settings below |
+| 6 Poller, webhook, reminder | Built, deployed, switched off. Missing: a TMS key |
+| 7 Documents and release | Written. The final live check is missing |
 
-## Decisions
-- Hosting: Render free web service with no disk, plus an external free Postgres.
-  This replaces the paid service with a 1 GB disk and SQLite in the first plan.
-  SQLite is for local work only.
-- On every startup, even with POLLER_ENABLED=false, the app must resume pending TMS
-  writes and handle overdue reminders. To build in Phases 2 and 6.
-- Postgres host: Neon, Singapore, branch production. Render's DATABASE_URL takes the
-  direct (unpooled) string, because one worker keeps its own small pool.
-- neon.ts writes live credentials to .env.neon (git-ignored). The app does not read that
-  file, so local runs and tests stay on SQLite.
-- The database connection and the "db" field in /healthz came early, from Phase 2.
-- Phase 2 live check: a row must survive a Render restart, in Postgres.
-- Plain settings are changed in render.yaml, not in the dashboard, because a
-  Blueprint sync can overwrite dashboard values.
+## Blockers
+1. **TMS key.** `POST /v1/sandbox/tenants` returned `500 INTERNAL` on every try on 26 December
+   (about 60). Invalid JSON gets a proper 400, so the fault is inside the TMS.
+2. **Render settings.** `/healthz` lists `SECRET_KEY`, `CONSOLE_PASSWORD` and `WEBHOOK_SECRET` as
+   missing. Without `SECRET_KEY` the test hooks answer 500 and nobody can log in.
 
-## Broken or at risk
-- Blocker: POST /v1/sandbox/tenants returned 500 INTERNAL on every try on 2026-12-26
-  (over 30 tries in about 30 minutes, with different names). No TMS key yet.
-- The free service sleeps after 15 idle minutes and takes about a minute to wake.
-  The first test-hook call after a quiet period may time out.
-
-- Neon's free plan has a monthly compute limit. Keeping the site awake all day also
-  keeps the database awake, and could use the limit up.
-
-## Next
-- Get a TMS key (sandbox recovers, or one from the assignment owner), then probe,
-  fix the guesses below, and do one real re-attempt.
-- Phase 3 can start against the fake TMS.
+## When we have a key
+1. Put it in `.env` and on Render as `TMS_API_KEY`.
+2. Probe the sandbox, write `docs/tms_findings.md`, fix the guesses below.
+3. Run `python scripts/live_check.py`.
+4. Set `POLLER_ENABLED` to `"true"` in `render.yaml`, register the webhook, check one reminder.
 
 ## Guesses to check against the real TMS
-- tms_client.rows_in: an NDR page holds one list; next_page is a page number.
-- writes.seen_in_timeline: timeline entries contain the date and slot, or line1 and
+- `tms_client.rows_in`: an NDR page holds one list; `next_page` is a page number.
+- `writes.seen_in_timeline`: timeline entries contain the date and slot, or line1 and
   pincode, exactly as we sent them. A wrong guess leaves a write uncertain, not lost.
-- fake_tms: reply formats and error codes for shipments, pincodes and writes.
+- `agent.is_serviceable`: the pincode answer has a field whose name contains "servic".
+- `console.full_ndr`: the sandbox and webhook answers contain an NDR or at least its AWB.
+- `fake_tms`: reply formats and error codes for shipments, pincodes and writes.
 
-## Good to know
-- create_all only adds missing tables. A changed column needs a manual change in Neon.
-- Uncertain writes are retried at startup. Regular retries come with the Phase 6 worker.
-- TMS_API_KEY must also be added by hand on Render once we have it.
+## Decisions
+- Plain settings are changed in `render.yaml`, not in the dashboard, because a Blueprint sync
+  can overwrite dashboard values. Secrets are only in the dashboard.
+- `neon.ts` writes live credentials to `.env.neon` (git-ignored). The app does not read that file.
+- Keeping the free site awake all day would also keep Neon awake and could use up its monthly
+  compute limit.
+- `create_all` only adds missing tables. A changed column needs a manual change in Neon.
