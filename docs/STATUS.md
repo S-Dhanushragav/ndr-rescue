@@ -2,8 +2,8 @@
 
 | Phase | State | Time |
 |---|---|---|
-| 0 Deployment base | code ready, waiting for the Render connection and live check | in progress |
-| 1 Probe the TMS | not started | |
+| 0 Deployment base | done, live check passed 2026-12-26 14:05 IST | about 1 h 35 min of clock time, mostly account setup (plan: 15 min) |
+| 1 Probe the TMS | blocked: no sandbox key | in progress |
 | 2 TMS client and safe writes | not started | |
 | 3 Agent and test hooks | not started | |
 | 4 Messy cases and LLM fallback | not started | |
@@ -29,6 +29,8 @@ Started: 2026-12-26 about 12:30 IST. Budget: 5 hours.
   Blueprint sync can overwrite dashboard values.
 
 ## Broken or at risk
+- Blocker: POST /v1/sandbox/tenants returned 500 INTERNAL on every try on 2026-12-26
+  (over 30 tries in about 30 minutes, with different names). No TMS key yet.
 - The free service sleeps after 15 idle minutes and takes about a minute to wake.
   The first test-hook call after a quiet period may time out.
 
@@ -36,4 +38,4 @@ Started: 2026-12-26 about 12:30 IST. Budget: 5 hours.
   keeps the database awake, and could use the limit up.
 
 ## Next
-- Connect Render, add LIVE_URL to .env, run the Phase 0 live check.
+- Get a TMS key (sandbox recovers, or one from the assignment owner), then probe.
