@@ -24,7 +24,7 @@ on the live site with the real TMS sandbox, on 26 December 2026. What the real T
 | Ops console, takeover, finish by hand, metrics | Built and tested |
 | **Bonus: daily report for Ritu**, with cost per rescue against her ₹10 limit, and CSV | Built and tested |
 | Customer chat page (a web page, not real WhatsApp) | Built and tested |
-| Poller, webhook, one reminder, hand-over to ops | Built and tested. Not yet proven on the live site with the real TMS |
+| Poller, webhook, one reminder, hand-over to ops | Built, tested, live. Hand-over after silence is tested only |
 | LLM fallback (Gemini) | Built and tested with a fake LLM. Never called for real yet |
 
 ## Evaluation

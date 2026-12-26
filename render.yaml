@@ -44,6 +44,6 @@ services:
       - key: AUTO_CONTACT_LIMIT
         value: "25"
       - key: REMINDER_AFTER_SECONDS
-        value: "90"
+        value: "7200"
       - key: HANDOFF_AFTER_SECONDS
         value: "7200"

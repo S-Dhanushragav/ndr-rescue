@@ -10,17 +10,15 @@ Last update: 26 December 2026.
 | 3 Agent and test hooks | Done. All 8 live cases pass on the real TMS |
 | 4 Messy cases and LLM fallback | Built, deployed. Live check passes with no LLM key. Missing: a real LLM call |
 | 5 Console and customer chat | Built, deployed, owner has logged in. Live takeover not checked yet |
-| 6 Poller, webhook, reminder | Built, deployed, runs on the simulated TMS until Render has the key |
+| 6 Poller, webhook, reminder | Done. Live: 2,000 NDRs loaded, 3 of 3 new NDRs arrived by webhook, one reminder per silent chat |
 | 7 Documents and release | Written. Final check once polling runs on the real TMS |
 
 ## Next
-1. `TMS_API_KEY` on Render. This switches demo mode off and starts polling.
-2. Register the webhook with the TMS, and see one new NDR arrive without a manual step.
-3. Check on the live site that exactly one reminder is sent.
-4. Optional: `LLM_API_KEY` on Render, then one real call.
+1. Optional: `LLM_API_KEY` on Render, then one real call.
+2. Take over one chat on the live site and check that the agent stays silent.
 
-The TMS returned 500 for every new key on 26 December until about 17:05 IST. The formats we had
-guessed are now checked, see `docs/tms_findings.md`. Still a guess: the body of a webhook event.
+The TMS returned 500 for every new key on 26 December until about 17:05 IST. How the real TMS
+behaves is in `docs/tms_findings.md`.
 
 ## Decisions
 - Plain settings are changed in `render.yaml`, not in the dashboard, because a Blueprint sync
