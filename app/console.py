@@ -13,9 +13,10 @@ from itsdangerous import BadSignature, URLSafeTimedSerializer
 from sqlalchemy import func, select
 
 from app import agent, config, replies, writes
+from app.demo_tms import DEMO, DEMO_KEY, client_for
 from app.masking import mask_phone
 from app.models import Conversation, Event, Message, Ndr, Session, TmsWrite, save_ndr, save_tenant
-from app.tms_client import TmsClient, TmsError
+from app.tms_client import TmsError
 
 router = APIRouter()
 pages = Jinja2Templates(directory=Path(__file__).parent / "templates")  # escapes all text in .html files
@@ -32,8 +33,20 @@ NAMES = {"en": "English", "hi": "Hindi", "ta": "Tamil", "rto": "Return to seller
 pages.env.filters["nice"] = lambda value: NAMES.get(value) or str(value or "").replace("_", " ").capitalize()
 
 
+pages.env.globals["demo_on"] = config.demo_on
+
+
+def our_key():
+    return DEMO_KEY if config.demo_on() else config.TMS_API_KEY
+
+
 def tms_client():
-    return TmsClient(config.TMS_API_KEY)
+    return client_for(our_key())
+
+
+def shown_sources(include_eval):
+    """Demo chats are shown only in demo mode, and test-hook chats only when asked for."""
+    return (["demo"] if config.demo_on() else ["console", "poller"]) + (["eval"] if include_eval else [])
 
 
 # ---------- login ----------
@@ -91,12 +104,10 @@ def logout():
 def metrics(include_eval=False):
     """As defined in CLAUDE.md. Test-hook conversations are left out unless asked for."""
     with Session() as session:
-        query = select(Conversation)
+        shown = Conversation.source.in_(shown_sources(include_eval))
+        query = select(Conversation).where(shown)
         messages = select(func.count(Message.id)).join(Conversation, Conversation.id == Message.conversation_id) \
-            .where(Message.sender != "customer")
-        if not include_eval:
-            query = query.where(Conversation.source != "eval")
-            messages = messages.where(Conversation.source != "eval")
+            .where(Message.sender != "customer", shown)
         rows = session.scalars(query).all()
         opened = set(session.scalars(select(Message.conversation_id).where(Message.sender == "agent").distinct()))
         sent = session.scalar(messages)
@@ -118,9 +129,8 @@ def metrics(include_eval=False):
 # ---------- list ----------
 
 def list_data(state, reason, brand, language, search, include_eval):
-    query = select(Conversation, Ndr).join(Ndr, Ndr.id == Conversation.ndr_pk)
-    if not include_eval:
-        query = query.where(Conversation.source != "eval")
+    query = select(Conversation, Ndr).join(Ndr, Ndr.id == Conversation.ndr_pk) \
+        .where(Conversation.source.in_(shown_sources(include_eval)))
     if state:
         query = query.where(Conversation.state == state)
     if reason:
@@ -152,7 +162,7 @@ def console(request: Request, state: str = "", reason: str = "", brand: str = ""
 
 
 @router.post("/console/test-ndr")
-def create_test_ndr(request: Request, reason: str = Form(...), language: str = Form("en")):
+def create_test_ndr(request: Request, reason: str = Form(...), language: str = Form("en"), lose_answer: bool = Form(False)):
     """Make a fresh NDR in the sandbox and start the conversation."""
     require_login(request)
     if reason not in replies.REASONS or language not in ("en", "hi", "ta"):
@@ -168,9 +178,12 @@ def create_test_ndr(request: Request, reason: str = Form(...), language: str = F
         break
     raw = full_ndr(reply.body, client) if reply.status in (200, 201) else None
     if raw is None:
-        problem = "TMS_API_KEY is not set or not accepted" if reply.status == 401 or not config.TMS_API_KEY else "The TMS sandbox is not answering"
+        problem = "TMS_API_KEY is not set or not accepted" if reply.status == 401 or not our_key() else "The TMS sandbox is not answering"
         return RedirectResponse(f"/console?error={problem.replace(' ', '+')}", 303)
-    conversation, _ = agent.start_conversation(save_ndr(save_tenant(config.TMS_API_KEY).id, raw), "console")
+    if config.demo_on() and lose_answer:
+        DEMO.lose_answer.add(raw["awb"])
+    source = "demo" if config.demo_on() else "console"
+    conversation, _ = agent.start_conversation(save_ndr(save_tenant(our_key()).id, raw), source)
     return RedirectResponse(f"/console/c/{conversation.id}", 303)
 
 
@@ -257,7 +270,7 @@ def find_chat(token):
 def chat_page(request: Request, token: str, part: bool = False):
     conversation, ndr, messages = find_chat(token)
     return pages.TemplateResponse(request, "chat_part.html" if part else "chat.html",
-                                  {"messages": messages, "brand": ndr.brand, "token": token, "language": conversation.language})
+                                  {"messages": messages, "demo": conversation.source == "demo", "brand": ndr.brand, "token": token, "language": conversation.language})
 
 
 @router.post("/chat/{token}")

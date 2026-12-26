@@ -10,7 +10,7 @@
 form { display:flex; gap:8px; padding:10px; background:#fff } input { flex:1; min-width:0; font:inherit; padding:11px 14px; border:1px solid #b9c3cd; border-radius:22px } button { font:inherit; border:0; border-radius:22px; padding:0 18px; background:#234b5e; color:#fff } button:disabled { opacity:.55 }
 #problem { padding:0 16px 8px; background:#fff; color:#a63d16; font-size:14px } #problem:empty { display:none }
 </style></head><body><div class="phone">
-<div class="top"><b>{{ brand }}</b><span>Delivery support</span></div>
+<div class="top"><b>{{ brand }}</b><span>Delivery support{% if demo %} (demo, simulated TMS){% endif %}</span></div>
 <div id="messages" aria-live="polite">{% include "chat_part.html" %}</div>
 <div id="problem" role="alert"></div>
 <form id="send" method="post" action="/chat/{{ token }}"><input name="text" id="text" maxlength="2000" autocomplete="off" placeholder="Message" aria-label="Message"><button>Send</button></form></div>

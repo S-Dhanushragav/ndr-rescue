@@ -10,7 +10,8 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
 from app.models import Event, Session, Tenant, TmsWrite, add_event, decrypt
-from app.tms_client import Clock, TmsClient, TmsError, backoff_seconds
+from app.demo_tms import client_for
+from app.tms_client import Clock, TmsError, backoff_seconds, find_field
 
 log = logging.getLogger(__name__)
 
@@ -125,7 +126,7 @@ def seen_in_timeline(write, client):
         shipment = client.get_shipment(write.awb, tries=3, budget=8)
     except TmsError:
         return None
-    timeline = shipment.get("timeline") or (shipment.get("shipment") or {}).get("timeline")
+    timeline = find_field(shipment, "timeline")
     if not isinstance(timeline, list):
         return None
     for entry in timeline:
@@ -180,7 +181,7 @@ def tenant_key(tenant_id):
 
 
 def client_for_tenant(tenant_id):
-    return TmsClient(tenant_key(tenant_id))
+    return client_for(tenant_key(tenant_id))
 
 
 def resume_writes(make_client=client_for_tenant, clock=None, only_due=True, on_done=None):

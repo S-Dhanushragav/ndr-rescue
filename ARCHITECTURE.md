@@ -84,6 +84,8 @@ This relies on the TMS removing duplicates by key, as Karan said on the kick-off
 | Personal data is stored in our database | Ops needs the chat and address | It needs a retention rule before a real pilot |
 
 ## Known limits
+- Demo mode (`demo_tms.py`) keeps its simulated TMS in memory, so a restart empties it. Our own
+  records stay in the database. The test hooks never use it.
 - The formats of TMS answers are partly guesses until the sandbox works. They are listed in
   `docs/STATUS.md`.
 - Masking hides emails, phone numbers, long numbers, and the name and address we know. It

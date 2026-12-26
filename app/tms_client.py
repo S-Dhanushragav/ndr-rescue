@@ -150,12 +150,34 @@ class TmsClient:
         while page:
             body = self.get("/v1/ndr", {"status": status, "page": page, "per_page": 50}, polling=True)
             yield from rows_in(body)
-            page = body.get("next_page")
+            page = find_field(body, "next_page")
+            if page is NOT_THERE:  # never treat an unknown format as "that was the last page"
+                raise TmsError(200, "no next_page in the answer")
+
+
+NOT_THERE = object()
+
+
+def find_field(body, name):
+    """The value of a field at any depth. The docs do not say how answers are nested."""
+    if isinstance(body, dict):
+        if name in body:
+            return body[name]
+        body = list(body.values())
+    if isinstance(body, list):
+        for value in body:
+            found = find_field(value, name)
+            if found is not NOT_THERE:
+                return found
+    return NOT_THERE
 
 
 def rows_in(body):
-    # ASSUMPTION until the sandbox is probed: the page has one list, whatever its name.
-    for value in body.values():
-        if isinstance(value, list):
-            return value
-    return [body] if "ndr_id" in body else []
+    """Every NDR record in an answer, whatever the lists around them are called."""
+    if isinstance(body, dict):
+        if "ndr_id" in body and "awb" in body:
+            return [body]
+        body = list(body.values())
+    if isinstance(body, list):
+        return [row for value in body for row in rows_in(value)]
+    return []

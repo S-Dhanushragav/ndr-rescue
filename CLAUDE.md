@@ -45,6 +45,8 @@ No React, Redis or Celery.
     app/replies.py       all customer-facing text: en, hinglish, hi, ta
     app/eval_api.py      the two test hooks
     app/console.py       login, ops console, customer chat page
+    app/demo_tms.py      simulated TMS for the live demo, only while there is no TMS key
+    app/webhook.py       ndr.created events
     app/worker.py        poller, reminders, retry of pending writes
     app/templates/       HTML
     neon.ts              Neon project config; `neon deploy` writes .env.neon

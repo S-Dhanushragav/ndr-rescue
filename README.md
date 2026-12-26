@@ -15,13 +15,14 @@ every request for a key on 26 December 2026, so **nothing has run against the re
 
 | Feature | State |
 |---|---|
+| Demo mode: the console and chat use a simulated TMS while there is no key | Built and tested. Every console page says so |
 | Test hooks `/api/eval/...` | Built and tested. Not yet proven with the real TMS |
 | Re-attempt, address, prepaid, return, STOP | Built and tested |
 | Safe writes: no double booking after a lost answer or a restart | Built and tested on SQLite and Postgres |
 | Four languages, with date, slot and address rules | Built and tested |
 | Ops console, takeover, finish by hand, metrics | Built and tested |
 | Customer chat page (a web page, not real WhatsApp) | Built and tested |
-| Poller, webhook, one reminder, hand-over to ops | Built and tested. Off on the live site until we have a TMS key |
+| Poller, webhook, one reminder, hand-over to ops | Built and tested. On the live site they run only on the simulated TMS |
 | LLM fallback (Gemini) | Built and tested with a fake LLM. Never called for real yet |
 
 ## Evaluation
@@ -61,6 +62,7 @@ With a TMS key, `python scripts/live_check.py` tests the live site against the r
 | `SECRET_KEY` | Long random text. Encrypts stored TMS keys and signs the login. If it changes, stored keys cannot be read |
 | `CONSOLE_USER`, `CONSOLE_PASSWORD` | Ops login. With no password, nobody can log in |
 | `EVAL_HOOKS_ENABLED` | `true` switches the two test hooks on |
+| `DEMO_MODE` | `true` uses the simulated TMS while `TMS_API_KEY` is empty. The test hooks never use it |
 | `LLM_API_KEY`, `LLM_MODEL` | Optional Gemini fallback. Everything works without it |
 | `POLLER_ENABLED`, `POLL_INTERVAL_SECONDS` | Background reading of new NDRs |
 | `AUTO_CONTACT_LIMIT` | Most conversations started in one polling round |
@@ -97,7 +99,7 @@ I used Claude Code to write most of this code from my rules in `CLAUDE.md` and m
 | 4 | Claude Code | 50 messy conversations, PII masking, optional LLM fallback |
 | 5 | Claude Code | Ops console, customer chat, login, metrics |
 | 6 | Claude Code | Poller, webhook, one reminder, catch-up at startup |
-| 7 | Claude Code | These documents and the secret scan |
+| 7 | Claude Code | These documents, the secret scan, and demo mode |
 
 At run time, the only AI is the optional Gemini fallback. It sees masked text and picks from a
 fixed list. It never writes to a customer.

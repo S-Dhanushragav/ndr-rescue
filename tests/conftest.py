@@ -11,7 +11,7 @@ os.environ["DATABASE_URL"] = test_url or (
     "sqlite:///" + os.path.join(tempfile.mkdtemp(), "test.db"))
 os.environ["SECRET_KEY"] = "test-secret"
 os.environ["TMS_BASE_URL"] = "https://fake-tms.test"
-os.environ.update(TMS_API_KEY="", WEBHOOK_SECRET="", CONSOLE_PASSWORD="", POLLER_ENABLED="false")  # nothing from .env
+os.environ.update(TMS_API_KEY="", WEBHOOK_SECRET="", CONSOLE_PASSWORD="", POLLER_ENABLED="false", DEMO_MODE="false")  # nothing from .env
 
 import pytest
 

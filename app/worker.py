@@ -6,8 +6,9 @@ from datetime import timedelta
 from sqlalchemy import func, select, update
 
 from app import agent, config, replies, writes
+from app.demo_tms import DEMO_KEY, client_for
 from app.models import Conversation, Event, Message, Ndr, Session, save_ndr, save_tenant
-from app.tms_client import Clock, TmsClient
+from app.tms_client import Clock
 
 log = logging.getLogger(__name__)
 TICK_SECONDS = 15
@@ -27,7 +28,7 @@ def poll(client, api_key):
     return new
 
 
-def start_new_conversations(clock, limit, api_key):
+def start_new_conversations(clock, limit, api_key, source="poller"):
     """Contact the most recent failed deliveries first, at most `limit` in one round."""
     tenant = save_tenant(api_key)
     has_one = select(Conversation.id).where(Conversation.ndr_pk == Ndr.id).exists()
@@ -35,7 +36,7 @@ def start_new_conversations(clock, limit, api_key):
         waiting = session.scalars(select(Ndr).where(Ndr.tenant_id == tenant.id, ~has_one)).all()
     waiting.sort(key=lambda ndr: str(ndr.raw.get("attempted_at", "")), reverse=True)
     for ndr in waiting[:limit]:
-        agent.start_conversation(ndr, "poller", clock)
+        agent.start_conversation(ndr, source, clock)
     return len(waiting[:limit])
 
 
@@ -98,9 +99,10 @@ def safely(job):
 
 
 def poll_and_contact(clock):
-    safely(lambda: poll(TmsClient(config.TMS_API_KEY), config.TMS_API_KEY))
+    key, source = (DEMO_KEY, "demo") if config.demo_on() else (config.TMS_API_KEY, "poller")
+    safely(lambda: poll(client_for(key), key))
     # Runs even if a page failed: the NDRs we did read should not wait.
-    safely(lambda: start_new_conversations(clock, config.AUTO_CONTACT_LIMIT, config.TMS_API_KEY))
+    safely(lambda: start_new_conversations(clock, config.AUTO_CONTACT_LIMIT, key, source))
 
 
 def loop(stop, clock=None):
@@ -109,7 +111,7 @@ def loop(stop, clock=None):
     while not stop.is_set():
         safely(lambda: writes.resume_writes(on_done=agent.after_late_write))
         safely(lambda: remind_and_hand_over(clock))
-        if config.TMS_API_KEY and clock.now() >= next_poll:
+        if (config.TMS_API_KEY or config.demo_on()) and clock.now() >= next_poll:
             poll_and_contact(clock)
             next_poll = clock.now() + timedelta(seconds=config.POLL_INTERVAL_SECONDS)
         stop.wait(TICK_SECONDS)
@@ -119,6 +121,6 @@ def start(stop):
     """One thread: catch up first, then keep going only if the poller is enabled."""
     def run():
         catch_up()
-        if config.POLLER_ENABLED:
+        if config.POLLER_ENABLED or config.demo_on():
             loop(stop)
     threading.Thread(target=run, daemon=True).start()

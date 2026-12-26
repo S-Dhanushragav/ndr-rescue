@@ -27,6 +27,15 @@ REMINDER_AFTER_SECONDS = int(os.getenv("REMINDER_AFTER_SECONDS") or 7200)
 HANDOFF_AFTER_SECONDS = int(os.getenv("HANDOFF_AFTER_SECONDS") or 7200)
 
 
+# With no real key, the console and worker can use the simulated TMS in demo_tms.py.
+DEMO_ALLOWED = os.getenv("DEMO_MODE", "").lower() == "true"
+
+
+def demo_on():
+    """A real key always switches the demo off."""
+    return DEMO_ALLOWED and not TMS_API_KEY
+
+
 def missing_settings():
     """Names only, never values."""
     needed = ("SECRET_KEY", "TMS_BASE_URL", "TMS_API_KEY", "CONSOLE_PASSWORD", "WEBHOOK_SECRET")

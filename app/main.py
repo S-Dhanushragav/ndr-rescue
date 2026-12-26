@@ -5,7 +5,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from app import console, eval_api, webhook, worker
-from app.config import missing_settings
+from app.config import demo_on, missing_settings
 from app.models import add_event, create_tables, database_ok
 
 
@@ -32,4 +32,5 @@ app.include_router(webhook.router)
 
 @app.get("/healthz")
 def healthz():
-    return {"ok": True, "commit": short_commit(), "db": database_ok(), "missing_settings": missing_settings()}
+    return {"ok": True, "commit": short_commit(), "db": database_ok(), "demo": demo_on(),
+            "missing_settings": missing_settings()}
