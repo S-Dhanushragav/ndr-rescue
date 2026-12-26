@@ -35,6 +35,7 @@ Last update: 26 December 2026.
 - Plain settings are changed in `render.yaml`, not in the dashboard, because a Blueprint sync
   can overwrite dashboard values. Secrets are only in the dashboard.
 - `neon.ts` writes live credentials to `.env.neon` (git-ignored). The app does not read that file.
-- Keeping the free site awake all day would also keep Neon awake and could use up its monthly
-  compute limit.
+- An outside pinger calls `/ping`, which does not use the database. Render's health check uses it
+  too: `/healthz` queries the database, and Render calls the check every few seconds, so Neon
+  could never sleep. The worker also slows to one pass every 30 minutes when the site is quiet.
 - `create_all` only adds missing tables. A changed column needs a manual change in Neon.

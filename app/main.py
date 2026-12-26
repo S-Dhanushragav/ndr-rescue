@@ -25,9 +25,23 @@ async def lifespan(app):
 
 
 app = FastAPI(title="Dellivery NDR Rescue", lifespan=lifespan)
+
+
+@app.middleware("http")
+async def note_use(request, call_next):
+    worker.note_use(request.url.path)
+    return await call_next(request)
+
+
 app.include_router(eval_api.router)
 app.include_router(console.router)
 app.include_router(webhook.router)
+
+
+@app.api_route("/ping", methods=["GET", "HEAD"])
+def ping():
+    # For the pinger and Render's health check. No database, so Neon can sleep.
+    return {"ok": True}
 
 
 @app.get("/healthz")

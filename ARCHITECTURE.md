@@ -76,7 +76,7 @@ This relies on the TMS removing duplicates by key, as Karan said on the kick-off
 
 | Choice | Why | Cost |
 |---|---|---|
-| Free hosting that sleeps | No cost for a pilot demo | No background work while asleep, slow first request |
+| Free hosting, kept awake by a pinger | No cost for a pilot demo | It can still restart. When the site is quiet, background work runs only every 30 minutes, to save database hours |
 | Postgres live, SQLite local | Render's free plan has no disk; SQLite needs no setup | Rules must work on both, so tests run on both |
 | One process, one worker | Locks and the rate limit can live in memory | It cannot scale out. The database rules still prevent double booking |
 | Rules before the LLM | Fast, free, testable, and private | New wording can be missed; then we ask again |

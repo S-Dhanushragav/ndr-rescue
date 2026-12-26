@@ -4,7 +4,7 @@ When a delivery fails (an NDR), this agent messages the customer in English, Hin
 Hinglish or Tamil, fixes the problem, and writes the result to the transport system (TMS).
 The ops team sees every conversation and can take over at any time.
 
-- **Live site:** https://ndr-rescue-8h9t.onrender.com (the first visit may take a minute, see "Hosting")
+- **Live site:** https://ndr-rescue-8h9t.onrender.com (see "Hosting" if it is slow)
 - **Test login:** user `ops`. The password is shared with the submission, not in this repo.
 - **More:** [ARCHITECTURE.md](ARCHITECTURE.md), [docs/discovery.md](docs/discovery.md), [docs/STATUS.md](docs/STATUS.md)
 
@@ -79,10 +79,15 @@ values) of settings that are missing.
 The live app runs on Render's free web service (Singapore), described in `render.yaml`.
 Data is in an external free Neon Postgres database.
 
-- **It sleeps.** Render stops a free service after 15 minutes without visitors, and the next
-  request takes about a minute to wake it.
-- **Nothing runs while it sleeps.** Polling, reminders and retries stop. So on this plan we
-  cannot promise the 30-minute first contact that the client asked for.
+- **It can sleep.** Render stops a free service after 15 minutes without visitors, and says waking
+  takes about a minute. An outside pinger should call `/ping` every 5 minutes to prevent this.
+- **It can still go down.** Render may restart a free service at any time. On 26 Dec the site
+  did not answer for at least 6 minutes. We did not find the cause for certain.
+- **The database rests too.** Neon's free plan has a monthly compute limit. So `/ping` does not use
+  the database, and when nobody uses the site the worker checks it only every 30 minutes.
+- **Background work can be late.** When the site is quiet, polling, reminders and retries can wait
+  up to 30 minutes, or longer after a restart. So on this plan we cannot promise the 30-minute
+  first contact that the client asked for.
 - **Nothing is lost.** On startup the app resumes unfinished TMS writes with their original
   keys and handles overdue reminders. They are late, not lost.
 - **For a real pilot,** use a paid, always-on service. The code stays the same.
@@ -102,6 +107,7 @@ I used Claude Code to write most of this code from my rules in `CLAUDE.md` and m
 | 6 | Claude Code | Poller, webhook, one reminder, catch-up at startup |
 | 7 | Claude Code | These documents, the secret scan, and demo mode |
 | Bonus | Claude Code | Daily report page and CSV |
+| Hosting | Claude Code | `/ping` for the pinger, and a worker that rests when the site is quiet |
 
 At run time, the only AI is the optional Gemini fallback. It sees masked text and picks from a
 fixed list. It never writes to a customer.

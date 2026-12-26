@@ -33,3 +33,11 @@ def test_missing_settings_shows_names_and_never_values(monkeypatch):
     answer = client.get("/healthz")
     assert "CONSOLE_PASSWORD" in answer.json()["missing_settings"]
     assert "WEBHOOK_SECRET" not in answer.json()["missing_settings"] and "hidden-value" not in answer.text
+
+
+def test_ping_never_uses_the_database(monkeypatch):
+    def no_database(*args, **kwargs):
+        raise AssertionError("ping used the database")
+    monkeypatch.setattr("app.models.engine.connect", no_database)
+    assert client.get("/ping").json() == {"ok": True}
+    assert client.head("/ping").status_code == 200  # some pingers send HEAD

@@ -1,6 +1,7 @@
 """Background work: read NDRs, start conversations, remind once, hand over, retry writes."""
 import logging
 import threading
+import time
 from datetime import timedelta
 
 from sqlalchemy import func, select, update
@@ -12,6 +13,24 @@ from app.tms_client import Clock
 
 log = logging.getLogger(__name__)
 TICK_SECONDS = 15
+# Free Neon sleeps after 5 quiet minutes and has a monthly limit. A pinger keeps this app awake,
+# so when nobody uses the site we look at the database only every 30 minutes.
+BUSY_SECONDS = 300
+IDLE_GAP_SECONDS = 1800
+USED_BY_PEOPLE = ("/console", "/chat/", "/api/eval/", "/webhooks/")
+last_used = time.monotonic()  # only a hint: losing it at a restart is harmless
+
+
+def note_use(path):
+    """Called for every request. Pings and the login page do not count."""
+    global last_used
+    if path.startswith(USED_BY_PEOPLE):
+        last_used = time.monotonic()
+
+
+def should_run(now, last_run):
+    """Every tick while the site is in use, otherwise every 30 minutes."""
+    return now - last_used < BUSY_SECONDS or now - last_run >= IDLE_GAP_SECONDS
 
 
 def poll(client, api_key):
@@ -108,7 +127,12 @@ def poll_and_contact(clock):
 def loop(stop, clock=None):
     clock = clock or Clock()
     next_poll = clock.now()
+    last_run = time.monotonic()
     while not stop.is_set():
+        if not should_run(time.monotonic(), last_run):
+            stop.wait(TICK_SECONDS)
+            continue
+        last_run = time.monotonic()
         safely(lambda: writes.resume_writes(on_done=agent.after_late_write))
         safely(lambda: remind_and_hand_over(clock))
         if (config.TMS_API_KEY or config.demo_on()) and clock.now() >= next_poll:

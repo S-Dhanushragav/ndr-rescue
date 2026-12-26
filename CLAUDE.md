@@ -30,6 +30,8 @@ No React, Redis or Celery.
   every startup, even when POLLER_ENABLED=false, resume pending and uncertain TMS writes
   with their original keys, and handle overdue reminders and handoffs. Do this in the
   background so /healthz answers at once.
+- A pinger and Render's health check call /ping. It must never touch the database, and the
+  worker must rest when the site is quiet, or Neon's free monthly compute runs out.
 - Never keep state only in memory or on the Render filesystem.
 
 ## Files

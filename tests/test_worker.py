@@ -116,3 +116,20 @@ def test_webhook_rejects_a_wrong_secret_and_survives_nonsense(hook, monkeypatch)
     assert hook.post("/webhooks/tms/hook-secret", json=[1]).json()["stored"] is False
     monkeypatch.setattr(config, "WEBHOOK_SECRET", "")
     assert hook.post("/webhooks/tms/", json={}).status_code in (404, 405)
+
+
+def test_worker_rests_when_nobody_uses_the_site(monkeypatch):
+    monkeypatch.setattr(worker, "last_used", 1000)
+    assert worker.should_run(now=1200, last_run=1190)      # in use: every tick
+    assert not worker.should_run(now=1400, last_run=1290)  # quiet: rest
+    assert worker.should_run(now=3100, last_run=1290)      # quiet for 30 minutes: look once
+
+
+def test_pings_do_not_count_as_use_but_customers_do(monkeypatch):
+    web = TestClient(app)
+    monkeypatch.setattr(worker, "last_used", -1)
+    for path in ("/ping", "/healthz", "/login"):
+        web.get(path)
+    assert worker.last_used == -1
+    web.get("/chat/unknown")
+    assert worker.last_used > 0
