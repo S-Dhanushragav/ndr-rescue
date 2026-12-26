@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}NDR Rescue{% endblock %}</title>
+<style>
+:root { --ink:#1d2733; --soft:#5d6b7a; --line:#dfe4ea; --back:#f4f6f8; --main:#1f5f8b; --warn:#a63d16; --good:#24704a; }
+* { box-sizing:border-box } body { margin:0; font:15px/1.45 system-ui,"Noto Sans","Nirmala UI",sans-serif; color:var(--ink); background:var(--back) }
+header { background:#fff; border-bottom:1px solid var(--line); padding:12px 20px; display:flex; gap:16px; align-items:center }
+header b { font-size:17px } header form { margin-left:auto } main { padding:20px; max-width:1240px; margin:auto }
+a { color:var(--main) } h2 { font-size:16px; margin:0 0 10px }
+button { font:inherit; padding:7px 13px; border:1px solid var(--main); background:var(--main); color:#fff; border-radius:6px; cursor:pointer }
+button.quiet { background:#fff; color:var(--main) } input,select,textarea { font:inherit; padding:7px 9px; border:1px solid #b9c3cd; border-radius:6px; background:#fff; max-width:100% }
+.card { background:#fff; border:1px solid var(--line); border-radius:8px; padding:14px; margin-bottom:16px }
+.metrics { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin-bottom:16px }
+.metrics div { background:#fff; border:1px solid var(--line); border-radius:8px; padding:12px } .metrics b { display:block; font-size:22px } .metrics span,.soft { color:var(--soft); font-size:13px }
+.row { display:flex; flex-wrap:wrap; gap:8px; align-items:center } .scroll { overflow-x:auto }
+table { width:100%; border-collapse:collapse } th { text-align:left; font-size:13px; color:var(--soft) } th,td { padding:9px 8px; border-bottom:1px solid var(--line); vertical-align:top }
+.tag { padding:2px 8px; border-radius:10px; background:#e8edf2; font-size:13px; white-space:nowrap } .handed_to_ops,.uncertain,.rejected { background:#fbe6dc; color:var(--warn) } .resolved,.confirmed { background:#dff1e7; color:var(--good) }
+.note { background:#fff6dc; border:1px solid #ecd48b; padding:9px 12px; border-radius:6px; margin-bottom:14px }
+.two { display:grid; grid-template-columns:minmax(0,3fr) minmax(0,2fr); gap:16px } @media (max-width:850px) { .two { grid-template-columns:minmax(0,1fr) } main { padding:12px } }
+.bubble { max-width:80%; padding:8px 12px; border-radius:8px; margin:6px 0; white-space:pre-wrap; overflow-wrap:anywhere; background:#eaf0f5 } .bubble.customer { margin-left:auto; background:#dcefe4 } .bubble.ops { background:#fff0cf }
+.chatbox { max-height:460px; overflow-y:auto; padding-right:6px } .events div { border-left:3px solid var(--line); padding:3px 10px; margin-bottom:6px; overflow-wrap:anywhere }
+</style>
+</head>
+<body>{% block body %}{% endblock %}</body>
+</html>

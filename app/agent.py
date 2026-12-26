@@ -1,5 +1,6 @@
 """The conversation. Rules or the LLM give facts; this file decides the next step."""
 import logging
+import re
 import threading
 from collections import defaultdict
 from datetime import date, timedelta
@@ -562,3 +563,94 @@ def after_late_write(write_id, clock=None):
         if waiting and write.action in ("reattempt", "rto") and not conversation.human_takeover:
             conversation.state = "resolved"
         session.commit()
+
+
+# ---------- actions by the ops team ----------
+
+def set_takeover(conversation_id, on, clock=None):
+    """While a person has taken over, the agent stays silent. Returns a note for the screen."""
+    clock = clock or Clock()
+    with lock_for(conversation_id), Session() as session:
+        conversation = session.get_one(Conversation, conversation_id)
+        if conversation.state == "opted_out":
+            return "The customer opted out. Nothing can be sent."
+        conversation.human_takeover = on
+        if not on and conversation.state == "handed_to_ops":
+            conversation.state = "resolved" if conversation.outcome in ("reattempt", "rto") else "collecting"
+        session.add(Event(ndr_pk=conversation.ndr_pk, conversation_id=conversation_id, created_at=clock.now(),
+                          kind="ops_took_over" if on else "released_to_agent", detail={}))
+        session.commit()
+    return ""
+
+
+def send_as_ops(conversation_id, text, clock=None):
+    clock = clock or Clock()
+    text = text.replace("\x00", "").strip()[:2000]
+    with lock_for(conversation_id), Session() as session:
+        conversation = session.get_one(Conversation, conversation_id)
+        if conversation.state == "opted_out" or is_opted_out(session, session.get_one(Ndr, conversation.ndr_pk)):
+            return "Not sent: the customer opted out."
+        if not conversation.human_takeover:
+            return "Not sent: take over the conversation first."
+        if text:
+            add_messages(session, conversation_id, "ops", [text], clock)
+            session.commit()
+    return ""
+
+
+def finish_as_ops(conversation_id, action, fields, client):
+    """Ops finishes an outcome by hand. It uses the same safe writes as the agent."""
+    with lock_for(conversation_id):
+        with Session() as session:
+            conversation = session.get_one(Conversation, conversation_id)
+            ndr = session.get_one(Ndr, conversation.ndr_pk)
+        turn = Turn(conversation, ndr, client, client.clock)
+        payload, problem = ops_payload(turn, action, fields)
+        if problem:
+            return problem
+        status = write_to_tms(turn, action, payload)
+        with Session() as session:
+            row = session.get_one(Conversation, conversation_id)
+            if status == "confirmed":
+                set_outcome(row, action, client.clock)
+                if action in ("reattempt", "rto"):
+                    row.state = "resolved"
+                row.data = {k: v for k, v in row.data.items() if k != "confirm"}
+            session.add(Event(ndr_pk=ndr.id, conversation_id=conversation_id, kind="ops_finished", created_at=client.clock.now(),
+                              detail={"action": action, "result": status}))
+            session.commit()
+    return {"confirmed": "Saved in the TMS.", "uncertain": "The TMS did not answer. We keep trying with the same key.",
+            "rejected": "The TMS refused this.", "blocked": "Not sent: this order already has a re-attempt or a newer change."}[status]
+
+
+def ops_payload(turn, action, fields):
+    """(payload, problem)"""
+    if turn.conversation.state == "opted_out":
+        return None, "The customer opted out. Nothing was sent."
+    if action == "reattempt":
+        try:
+            day = date.fromisoformat(fields["date"])
+        except ValueError:
+            return None, "Choose a day."
+        if fields["slot"] not in SLOT_ENDS or nearest_valid(day, fields["slot"], turn.now)[2]:
+            return None, "That day or time is not allowed."
+        return {"date": day.isoformat(), "slot": fields["slot"], "note": "Booked by the ops team"}, ""
+    if action == "address":
+        if not fields["line1"] or not fields["landmark"] or not re.fullmatch(r"[1-9]\d{5}", fields["pincode"]):
+            return None, "House, landmark and a 6-digit pincode are needed."
+        try:
+            body = turn.client.get_pincode(fields["pincode"])
+        except TmsError:
+            return None, "The pincode could not be checked. Nothing was sent."
+        if not is_serviceable(body):
+            return None, "We do not deliver to that pincode."
+        city = body.get("city") if isinstance(body.get("city"), str) else None
+        return {"line1": fields["line1"], "landmark": fields["landmark"],
+                "city": city or turn.ndr.raw["address"]["city"], "pincode": fields["pincode"]}, ""
+    if action == "prepaid":
+        return {"mode": "prepaid"}, ""
+    if action == "rto":
+        if find_reattempt(turn.ndr):
+            return None, "This order already has a re-attempt. Nothing was sent."
+        return {"reason": "Customer does not want the order"}, ""
+    return None, "Unknown action."

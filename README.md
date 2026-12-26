@@ -33,3 +33,5 @@ SQLite.
 | 2 | Claude Code | Tables, TMS client, safe write queue, fake TMS, fault tests |
 | 3 | Claude Code | Language rules, replies in 4 languages, conversation flow, test hooks, eval script |
 | 4 | Claude Code | 50 messy conversations, PII masking, optional LLM fallback |
+| 5 | Claude Code | Ops console, customer chat, login, metrics |
+| 6 | Claude Code | Poller, webhook, one reminder, catch-up at startup |

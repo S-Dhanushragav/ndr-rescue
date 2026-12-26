@@ -1,0 +1,24 @@
+{% extends "base.html" %}{% block title %}{{ ndr.awb }}{% endblock %}
+{% block body %}
+<header><a href="/console">Back to the list</a><b>{{ ndr.awb }}</b><form method="post" action="/logout"><button class="quiet">Log out</button></form></header>
+<main>
+{% if note %}<p class="note" role="status">{{ note }}</p>{% endif %}
+<div id="live">{% include "conversation_part.html" %}</div>
+<div class="two"><div class="card"><h2>Talk to the customer</h2>
+<form class="row" method="post" action="/console/c/{{ c.id }}/send"><input name="text" style="flex:1" maxlength="2000" placeholder="Take over first, then write here" aria-label="Message"><button>Send as ops</button></form>
+<div class="row" style="margin-top:10px"><form method="post" action="/console/c/{{ c.id }}/takeover"><button>Take over</button></form><form method="post" action="/console/c/{{ c.id }}/release"><button class="quiet">Release to agent</button></form>
+<a href="/chat/{{ c.chat_token }}" target="_blank" rel="noopener">Open the customer chat</a></div></div>
+<div class="card"><h2>Finish by hand</h2>
+<form class="row" method="post" action="/console/c/{{ c.id }}/finish"><input type="hidden" name="action" value="reattempt">
+<select name="day" aria-label="Day">{% for d in days %}<option value="{{ d }}">{{ d.strftime("%a %d %b") }}</option>{% endfor %}</select><select name="slot" aria-label="Slot"><option>morning</option><option>afternoon</option><option>evening</option></select><button class="quiet">Book re-attempt</button></form>
+<form class="row" style="margin-top:10px" method="post" action="/console/c/{{ c.id }}/finish"><input type="hidden" name="action" value="address"><input name="line1" placeholder="House and street" aria-label="House and street"><input name="landmark" placeholder="Landmark" aria-label="Landmark"><input name="pincode" placeholder="Pincode" size="8" aria-label="Pincode"><button class="quiet">Update address</button></form>
+<div class="row" style="margin-top:10px">{% for a, label in [("prepaid","Switch to prepaid"),("rto","Return to seller")] %}<form method="post" action="/console/c/{{ c.id }}/finish" onsubmit="return confirm('{{ label }}?')"><input type="hidden" name="action" value="{{ a }}"><button class="quiet">{{ label }}</button></form>{% endfor %}</div></div></div>
+</main>
+<script>
+const live = document.getElementById("live"), chat = () => live.querySelector(".chatbox");
+chat().scrollTop = chat().scrollHeight;
+setInterval(async () => { try { const r = await fetch("/console/c/{{ c.id }}?part=true");
+  if (r.redirected) { location.href = "/login"; return; }
+  if (r.ok) { const old = chat(), top = old.scrollTop, atEnd = top + old.clientHeight >= old.scrollHeight - 5;
+    live.innerHTML = await r.text(); chat().scrollTop = atEnd ? chat().scrollHeight : top; } } catch (e) {} }, 5000);
+</script>{% endblock %}

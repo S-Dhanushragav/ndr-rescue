@@ -9,7 +9,7 @@ from datetime import timedelta
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
-from app.models import Event, Session, Tenant, TmsWrite, decrypt
+from app.models import Event, Session, Tenant, TmsWrite, add_event, decrypt
 from app.tms_client import Clock, TmsClient, TmsError, backoff_seconds
 
 log = logging.getLogger(__name__)
@@ -94,6 +94,8 @@ def deliver(write_id, client):
             record_try(write)  # saved before sending, so a crash cannot hide it
             reply = client.send_once("POST", f"/v1/shipments/{write.awb}/{PATHS[write.action]}",
                                      deadline, body=write.payload, idempotency_key=write.idempotency_key)
+            add_event("tms_attempt", {"action": write.action, "try": write.attempts, "http_status": reply.status,
+                                      "error": reply.error}, write.ndr_pk, write.conversation_id)
             if reply.status and 200 <= reply.status < 300:
                 return finish(write, "confirmed", reply, clock)
             if reply.status and 400 <= reply.status < 500 and reply.status != 429:

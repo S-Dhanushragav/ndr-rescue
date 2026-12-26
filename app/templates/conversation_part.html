@@ -1,0 +1,8 @@
+<div class="two"><div class="card"><h2>Chat <span class="tag {{ c.state }}">{{ "Needs a human" if c.state=="handed_to_ops" else c.state|nice }}</span>{% if c.human_takeover %} <span class="tag">Agent is silent: ops is chatting</span>{% endif %}</h2>
+<div class="chatbox">{% for m in messages %}<div class="bubble {{ m.sender }}"><span class="soft">{{ m.sender|nice }}, {{ m.created_at|ist }}</span><br>{{ m.text }}</div>{% else %}<p>No messages were sent. The customer opted out earlier.</p>{% endfor %}</div></div>
+<div><div class="card"><h2>Delivery</h2>
+<div>{{ ndr.brand }}: {{ item }}</div><div>{{ ndr.reason_code|nice }}</div><div class="soft">Courier: {{ ndr.raw.get("courier_remark","") }}</div>
+<div>{{ ndr.raw.customer.get("name","") }}, {{ phone }}</div><div>{{ ndr.raw.address.get("city","") }}</div>
+<h2 style="margin-top:14px">Collected so far</h2>{% for k, v in details.items() %}<div><span class="soft">{{ k|nice }}:</span> {{ v }}</div>{% else %}<div class="soft">Nothing yet</div>{% endfor %}</div>
+<div class="card"><h2>TMS writes</h2>{% for w in writes %}<div style="margin-bottom:8px;overflow-wrap:anywhere"><span class="tag {{ w.status }}">{{ w.status|nice }}</span> {{ w.action|nice }}, {{ w.attempts }} {{ "try" if w.attempts==1 else "tries" }}<br><span class="soft">{{ show_json(w.payload) }}{% if w.last_error %}<br>Last error: {{ w.last_error }}{% endif %}</span></div>{% else %}<div class="soft">None yet</div>{% endfor %}</div>
+<div class="card events"><h2>Timeline</h2>{% for e in events %}<div>{{ e.kind|nice }} <span class="soft">{{ e.created_at|ist }}{% if e.detail %}<br>{{ show_json(e.detail) }}{% endif %}</span></div>{% endfor %}</div></div></div>

@@ -1,15 +1,12 @@
-import logging
 import os
 import threading
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
-from app import agent, eval_api
+from app import console, eval_api, webhook, worker
+from app.config import missing_settings
 from app.models import add_event, create_tables, database_ok
-from app.writes import resume_writes
-
-log = logging.getLogger(__name__)
 
 
 def short_commit():
@@ -17,26 +14,22 @@ def short_commit():
     return os.getenv("RENDER_GIT_COMMIT", "")[:7] or "local"
 
 
-def resume_after_restart():
-    try:
-        resume_writes(only_due=False, on_done=agent.after_late_write)
-    except Exception as error:  # the site must stay up even if this fails
-        log.error("Resume after restart failed: %s", type(error).__name__)
-
-
 @asynccontextmanager
 async def lifespan(app):
     create_tables()
     add_event("app_started", {"commit": short_commit()})
-    # In the background, so /healthz answers at once.
-    threading.Thread(target=resume_after_restart, daemon=True).start()
+    stop = threading.Event()
+    worker.start(stop)  # in the background, so /healthz answers at once
     yield
+    stop.set()
 
 
 app = FastAPI(title="Dellivery NDR Rescue", lifespan=lifespan)
 app.include_router(eval_api.router)
+app.include_router(console.router)
+app.include_router(webhook.router)
 
 
 @app.get("/healthz")
 def healthz():
-    return {"ok": True, "commit": short_commit(), "db": database_ok()}
+    return {"ok": True, "commit": short_commit(), "db": database_ok(), "missing_settings": missing_settings()}

@@ -149,9 +149,12 @@ def test_same_write_for_two_tenants_gets_two_keys():
 
 
 def test_tms_result_is_on_the_timeline(ndr, tms):
+    tms.fail("/reattempt", "500_before")
     book(ndr, tms)
     with Session() as session:
         event = session.scalar(select(Event).where(Event.kind == "tms_confirmed"))
+        tries = session.scalars(select(Event).where(Event.kind == "tms_attempt").order_by(Event.id)).all()
+    assert [t.detail["http_status"] for t in tries] == [500, 200]
     assert event.detail["action"] == "reattempt" and event.ndr_pk == ndr.id
 
 

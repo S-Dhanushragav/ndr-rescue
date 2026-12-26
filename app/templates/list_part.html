@@ -1,0 +1,9 @@
+<div class="metrics">{% for name, value in metrics.items() %}<div><b>{{ value }}</b><span>{{ name }}</span></div>{% endfor %}</div>
+{% if waiting %}<p class="soft">{{ waiting }} failed deliveries are stored and not contacted yet.</p>{% endif %}
+<div class="card scroll"><table>
+<thead><tr><th>State</th><th>AWB</th><th>Brand</th><th>Reason</th><th>Language</th><th>Outcome</th><th>Started (IST)</th></tr></thead><tbody>
+{% for c, ndr in rows %}<tr>
+<td><span class="tag {{ c.state }}">{{ "Needs a human" if c.state=="handed_to_ops" else c.state|nice }}</span>{% if c.human_takeover %} <span class="tag">Ops is chatting</span>{% endif %}{% if c.state=="handed_to_ops" %}<br><span class="soft">{{ c.data.get("ops_reason","")|nice }}</span>{% endif %}</td>
+<td><a href="/console/c/{{ c.id }}">{{ ndr.awb }}</a></td><td>{{ ndr.brand }}</td><td>{{ ndr.reason_code|nice }}</td><td>{{ c.language|nice }}</td><td>{{ c.outcome|nice }}</td><td>{{ c.created_at|ist }}</td></tr>
+{% else %}<tr><td colspan="7">No conversations match. Create a test NDR above to start one.</td></tr>{% endfor %}
+</tbody></table></div>

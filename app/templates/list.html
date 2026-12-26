@@ -1,0 +1,27 @@
+{% extends "base.html" %}{% block title %}Conversations{% endblock %}
+{% block body %}
+<header><b>NDR Rescue</b><span class="soft">Ops console</span><form method="post" action="/logout"><button class="quiet">Log out</button></form></header>
+<main>
+{% if error %}<p class="note" role="alert">{{ error }}</p>{% endif %}
+<div class="card"><h2>Create a test NDR</h2><form class="row" method="post" action="/console/test-ndr">
+<select name="reason" aria-label="Reason">{% for r in reasons %}<option value="{{ r }}">{{ r|nice }}</option>{% endfor %}</select>
+<select name="language" aria-label="Language"><option value="en">English</option><option value="hi">Hindi</option><option value="ta">Tamil</option></select>
+<button>Create test NDR</button><span class="soft">Makes a fresh one in the TMS sandbox and starts the chat.</span></form></div>
+<form class="card row" id="filters" method="get" action="/console">
+<select name="state" aria-label="State"><option value="">All states</option>{% for s in states %}<option value="{{ s }}" {{ "selected" if chosen.state==s }}>{{ "Needs a human" if s=="handed_to_ops" else s|nice }}</option>{% endfor %}</select>
+<select name="reason" aria-label="Reason"><option value="">All reasons</option>{% for r in reasons %}<option value="{{ r }}" {{ "selected" if chosen.reason==r }}>{{ r|nice }}</option>{% endfor %}</select>
+<select name="brand" aria-label="Brand"><option value="">All brands</option>{% for b in brands %}<option {{ "selected" if chosen.brand==b }}>{{ b }}</option>{% endfor %}</select>
+<select name="language" aria-label="Language"><option value="">All languages</option>{% for k,v in [("en","English"),("hinglish","Hinglish"),("hi","Hindi"),("ta","Tamil")] %}<option value="{{ k }}" {{ "selected" if chosen.language==k }}>{{ v }}</option>{% endfor %}</select>
+<input name="q" value="{{ chosen.q }}" placeholder="Search AWB" aria-label="Search AWB">
+<label class="soft"><input type="checkbox" name="include_eval" value="true" {{ "checked" if chosen.include_eval }}> Include test-hook chats</label>
+<button>Apply</button></form>
+<div id="live">{% include "list_part.html" %}</div>
+</main>
+<script>
+setInterval(async () => {
+  const query = new URLSearchParams(location.search); query.set("part", "true"); query.delete("error");
+  try { const r = await fetch("/console?" + query);
+    if (r.redirected) { location.href = "/login"; return; }
+    if (r.ok) document.getElementById("live").innerHTML = await r.text(); } catch (e) {}
+}, 5000);
+</script>{% endblock %}
