@@ -132,7 +132,8 @@ Do not assume the outcome from reason_code: a refused order can still be rescued
   "stop wasting my time" and "परेशान मत करो" are abuse, NOT opt-out.
 - Opt-out: STOP alone, or a clear request to stop messages ("stop bhejna band karo",
   "don't message me", "मैसेज मत भेजो"). Call opt-out, confirm once, then never send
-  anything again, including to later messages. Block by phone hash across shipments.
+  anything again, including to later messages. Block by phone hash across shipments, per tenant:
+  every sandbox key is seeded with the same customers.
 - Off-topic: one line steering back to the delivery. State does not change.
 - Three misunderstandings in a row, or the customer asks for a person: hand to ops.
 - Human takeover: the agent is silent until ops releases the conversation.

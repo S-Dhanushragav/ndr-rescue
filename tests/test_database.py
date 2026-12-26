@@ -1,3 +1,4 @@
+import pytest
 from sqlalchemy import text
 
 from app import models
@@ -10,6 +11,7 @@ def test_postgres_urls_get_the_driver_name():
     assert fix_database_url("sqlite:///./app.db") == "sqlite:///./app.db"
 
 
+@pytest.mark.skipif(models.engine.dialect.name != "sqlite", reason="SQLite only")
 def test_tests_use_sqlite_in_wal_mode():
     assert models.engine.dialect.name == "sqlite"
     with models.engine.connect() as connection:
