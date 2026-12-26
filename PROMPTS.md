@@ -101,7 +101,7 @@ Write, in simple human language and only from what the code really does:
 - README.md: setup, env table, live link, test login, honest feature status table,
   eval results, AI usage log
 - ARCHITECTURE.md: Mermaid diagram, data model, write path under a lost response,
-  trade-offs (SQLite, one worker, rules before LLM, templates instead of generated text)
+  trade-offs (free hosting that sleeps, Postgres live and SQLite local, one worker, rules before LLM, templates instead of generated text)
 Then scan the full git history for secrets, run all tests, and run the test hooks
 against my LIVE url: re-attempt, address with a wrong pincode, prepaid, RTO, STOP,
 abuse, in mixed languages. Give me a pass/fail table. Commit.
@@ -111,7 +111,7 @@ abuse, in mixed languages. Give me a pass/fail table. Commit.
 Act as the interviewer for a 20-minute walkthrough of this repo. One question at a
 time, wait for my answer, tell me what was weak and which function to read. Cover: a
 lost write response, idempotency keys, why the LLM never writes replies, PII masking,
-SQLite trade-offs, explaining a wrong reschedule to Ritu, scope cuts, week-1 metrics.
+Postgres/SQLite and free-hosting trade-offs, explaining a wrong reschedule to Ritu, scope cuts, week-1 metrics.
 
 ---
 

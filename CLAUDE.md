@@ -14,9 +14,23 @@ Read docs/client_brief.md and docs/kickoff_transcript.md once before you start.
 - Never print, log or commit secrets.
 
 ## Stack
-Python 3.12, FastAPI with sync `def` endpoints, sync httpx, SQLAlchemy 2, SQLite in
-WAL mode with a busy timeout, Jinja2 templates with a little vanilla JS polling.
-One uvicorn worker, one background thread. No React, Redis or Celery.
+Python 3.12, FastAPI with sync `def` endpoints, sync httpx, SQLAlchemy 2, Jinja2
+templates with a little vanilla JS polling. One uvicorn worker, one background thread.
+No React, Redis or Celery.
+
+## Database and hosting
+- Live: Render free web service, no disk, with an external free Postgres (psycopg 3)
+  through DATABASE_URL. Local: SQLite in WAL mode with a busy timeout.
+- Every database rule must work on both: use plain SQLAlchemy, unique constraints and
+  partial unique indexes with both sqlite_where and postgresql_where. Set SQLite
+  PRAGMAs only on SQLite. Store datetimes in UTC and make them timezone-aware on read.
+- Accept postgres:// and postgresql:// URLs and switch them to postgresql+psycopg://.
+  Use pool_pre_ping, because a free Postgres drops idle connections.
+- The free service sleeps after 15 idle minutes and can restart at any time. So on
+  every startup, even when POLLER_ENABLED=false, resume pending and uncertain TMS writes
+  with their original keys, and handle overdue reminders and handoffs. Do this in the
+  background so /healthz answers at once.
+- Never keep state only in memory or on the Render filesystem.
 
 ## Files
     app/main.py          app, startup, router registration
@@ -33,6 +47,7 @@ One uvicorn worker, one background thread. No React, Redis or Celery.
     app/console.py       login, ops console, customer chat page
     app/worker.py        poller, reminders, retry of pending writes
     app/templates/       HTML
+    render.yaml          Render Blueprint: service and plain settings, no secrets
     scripts/run_eval.py  scores sample conversations
     tests/fake_tms.py    fake TMS with fault injection
 
