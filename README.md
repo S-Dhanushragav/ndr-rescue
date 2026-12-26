@@ -31,3 +31,5 @@ SQLite.
 |---|---|---|
 | 0 | Claude Code | Render Blueprint, commit and database check in `/healthz`, Neon Postgres setup, tests, hosting notes |
 | 2 | Claude Code | Tables, TMS client, safe write queue, fake TMS, fault tests |
+| 3 | Claude Code | Language rules, replies in 4 languages, conversation flow, test hooks, eval script |
+| 4 | Claude Code | 50 messy conversations, PII masking, optional LLM fallback |

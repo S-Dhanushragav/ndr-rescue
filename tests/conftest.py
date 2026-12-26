@@ -38,3 +38,8 @@ def clock():
 @pytest.fixture
 def tms(clock):
     return FakeTms(clock)
+
+
+@pytest.fixture(autouse=True)
+def no_real_llm(monkeypatch):
+    monkeypatch.setenv("LLM_API_KEY", "")

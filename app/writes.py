@@ -164,13 +164,26 @@ def finish(write, status, reply, clock):
         return row
 
 
-def client_for_tenant(tenant_id):
+def newer_write_exists(write):
+    """True when the same kind of write was made for this NDR after this one."""
     with Session() as session:
-        return TmsClient(decrypt(session.get_one(Tenant, tenant_id).key_encrypted))
+        return session.scalar(select(TmsWrite.id).where(
+            TmsWrite.ndr_pk == write.ndr_pk, TmsWrite.action == write.action, TmsWrite.id > write.id,
+            TmsWrite.status != "rejected").limit(1)) is not None
 
 
-def resume_writes(make_client=client_for_tenant, clock=None, only_due=True):
-    """Send every unfinished write again, with its original key. On startup, only_due=False."""
+def tenant_key(tenant_id):
+    with Session() as session:
+        return decrypt(session.get_one(Tenant, tenant_id).key_encrypted)
+
+
+def client_for_tenant(tenant_id):
+    return TmsClient(tenant_key(tenant_id))
+
+
+def resume_writes(make_client=client_for_tenant, clock=None, only_due=True, on_done=None):
+    """Send every unfinished write again, with its original key. On startup, only_due=False.
+    on_done(write_id) lets the agent update the conversation."""
     query = select(TmsWrite.id, TmsWrite.tenant_id).where(TmsWrite.status.in_(["pending", "uncertain"]))
     if only_due:
         query = query.where(TmsWrite.next_attempt_at <= (clock or Clock()).now())
@@ -179,6 +192,8 @@ def resume_writes(make_client=client_for_tenant, clock=None, only_due=True):
     for write_id, tenant_id in waiting:
         try:
             deliver(write_id, make_client(tenant_id))
+            if on_done:
+                on_done(write_id)
         except Exception as error:  # one broken write must not block the others
             log.error("Could not resume write %s: %s", write_id, type(error).__name__)
     return len(waiting)

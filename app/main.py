@@ -5,6 +5,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
+from app import agent, eval_api
 from app.models import add_event, create_tables, database_ok
 from app.writes import resume_writes
 
@@ -18,7 +19,7 @@ def short_commit():
 
 def resume_after_restart():
     try:
-        resume_writes(only_due=False)
+        resume_writes(only_due=False, on_done=agent.after_late_write)
     except Exception as error:  # the site must stay up even if this fails
         log.error("Resume after restart failed: %s", type(error).__name__)
 
@@ -33,6 +34,7 @@ async def lifespan(app):
 
 
 app = FastAPI(title="Dellivery NDR Rescue", lifespan=lifespan)
+app.include_router(eval_api.router)
 
 
 @app.get("/healthz")
