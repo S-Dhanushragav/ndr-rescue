@@ -5,13 +5,13 @@ Last update: 26 December 2026.
 | Phase | State |
 |---|---|
 | 0 Deployment base | Done, live check passed |
-| 1 Probe the TMS | **Blocked.** The sandbox does not create keys, so `docs/tms_findings.md` does not exist |
-| 2 TMS client and safe writes | Built, live, tests pass. Missing: one real re-attempt |
-| 3 Agent and test hooks | Built, deployed. Missing: `scripts/live_check.py` against the real TMS |
-| 4 Messy cases and LLM fallback | Built, deployed. Missing: a real LLM call, live check with a key |
-| 5 Console and customer chat | Built, deployed. Demo mode is on. The owner still has to check the login |
-| 6 Poller, webhook, reminder | Built, deployed, runs on the simulated TMS only. Missing: a TMS key |
-| 7 Documents and release | Written. The final live check is missing |
+| 1 Probe the TMS | Done, see `docs/tms_findings.md` |
+| 2 TMS client and safe writes | Done. Real re-attempts booked on the sandbox |
+| 3 Agent and test hooks | Done. All 8 live cases pass on the real TMS |
+| 4 Messy cases and LLM fallback | Built, deployed. Live check passes with no LLM key. Missing: a real LLM call |
+| 5 Console and customer chat | Built, deployed, owner has logged in. Live takeover not checked yet |
+| 6 Poller, webhook, reminder | Built, deployed, runs on the simulated TMS until Render has the key |
+| 7 Documents and release | Written. Final check once polling runs on the real TMS |
 
 ## Next
 1. `TMS_API_KEY` on Render. This switches demo mode off and starts polling.
