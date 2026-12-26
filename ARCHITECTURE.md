@@ -44,6 +44,8 @@ flowchart LR
 
 Opt-outs are per tenant because every sandbox key gets the same 2,000 customers. Without
 this, one tester's STOP would silence another tester's conversation.
+Test NDRs made with `POST /v1/sandbox/ndr` (AWB `DLVS...`) all share one phone number, so for them
+a STOP covers one shipment only.
 
 ## What happens when the TMS answer is lost
 
@@ -70,7 +72,8 @@ sequenceDiagram
 - An uncertain re-attempt blocks a different day or slot. Ops decides, so nothing is booked twice.
 - After a restart, unfinished writes continue with their saved keys.
 
-This relies on the TMS removing duplicates by key, as Karan said on the kick-off call.
+This relies on the TMS removing duplicates by key. We checked this on the sandbox. A second
+re-attempt with a new key is accepted, so only our own rules prevent a double booking.
 
 ## Trade-offs
 

@@ -11,7 +11,7 @@ Last update: 26 December 2026.
 | 4 Messy cases and LLM fallback | Built, deployed. Live check passes with no LLM key. Missing: a real LLM call |
 | 5 Console and customer chat | Done. Login, report, test NDR, takeover and release checked live |
 | 6 Poller, webhook, reminder | Done. Live: 2,000 NDRs loaded, 3 of 3 new NDRs arrived by webhook, one reminder per silent chat |
-| 7 Documents and release | Written. Final check once polling runs on the real TMS |
+| 7 Documents and release | Written. On the new TMS address all 8 live cases pass; webhook and console need the new key on Render |
 
 ## Next
 1. Optional: `LLM_API_KEY` on Render, then one real call.

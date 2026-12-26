@@ -4,14 +4,32 @@ When a delivery fails (an NDR), this agent messages the customer in English, Hin
 Hinglish or Tamil, fixes the problem, and writes the result to the transport system (TMS).
 The ops team sees every conversation and can take over at any time.
 
-- **Live site:** https://ndr-rescue-8h9t.onrender.com (see "Hosting" if it is slow)
+- **Live site:** https://ndr-rescue-8h9t.onrender.com/login (see "Hosting" if it is slow)
 - **Test login:** user `ops`. The password is shared with the submission, not in this repo.
 - **More:** [ARCHITECTURE.md](ARCHITECTURE.md), [docs/discovery.md](docs/discovery.md), [docs/STATUS.md](docs/STATUS.md)
 
+## Try it in 2 minutes
+
+1. Log in on the live site and click **Create test NDR**. This makes a new delivery in the TMS sandbox.
+2. Open the **customer chat** link and send `day after tomorrow evening`, then `yes`. If the agent
+   offers another day (no Sundays), `yes` accepts it.
+3. Go back to the conversation page to see the TMS write and the full timeline.
+4. On another test NDR, click **Take over** and write as the customer. The agent stays silent until
+   you click **Release to agent**.
+5. Send `STOP`, then anything else. You get one goodbye message, then nothing.
+6. Open **Daily report** for rescues, cost per rescue and the CSV.
+
+The same agent through the test hooks, with your own TMS key:
+
+    curl -X POST https://ndr-rescue-8h9t.onrender.com/api/eval/conversations \
+      -H "Content-Type: application/json" -d '{"awb": "<awb>", "tms_api_key": "<key>"}'
+    curl -X POST https://ndr-rescue-8h9t.onrender.com/api/eval/conversations/<conversation_id>/messages \
+      -H "Content-Type: application/json" -d '{"text": "kal shaam ko bhej do"}'
+
 ## Feature status
 
-"Tested" means automated tests against a fake TMS. "Live" means `scripts/live_check.py` also passed
-on the live site with the real TMS sandbox, on 26 December 2026. What the real TMS does is in
+"Tested" means automated tests against a fake TMS. "Live" means it was also checked on the live
+site with the real TMS sandbox on 26 December 2026, mostly by `scripts/live_check.py`. What the real TMS does is in
 [docs/tms_findings.md](docs/tms_findings.md).
 
 | Feature | State |
@@ -20,10 +38,10 @@ on the live site with the real TMS sandbox, on 26 December 2026. What the real T
 | Test hooks `/api/eval/...` | Built, tested, live |
 | Re-attempt, address, prepaid, return, STOP | Built, tested, live |
 | Safe writes: no double booking after a lost answer or a restart | Built and tested on SQLite and Postgres |
-| Four languages, with date, slot and address rules | Built and tested |
-| Ops console, takeover, finish by hand, metrics | Built and tested |
-| **Bonus: daily report for Ritu**, with cost per rescue against her ₹10 limit, and CSV | Built and tested |
-| Customer chat page (a web page, not real WhatsApp) | Built and tested |
+| Four languages, with date, slot and address rules | Built, tested, live (at least one case in each) |
+| Ops console, takeover, metrics | Built, tested, live. Finishing a case by hand is tested only |
+| **Bonus: daily report for Ritu**, with cost per rescue against her ₹10 limit, and CSV | Built, tested, live |
+| Customer chat page (a web page, not real WhatsApp) | Built, tested, live |
 | Poller, webhook, one reminder, hand-over to ops | Built, tested, live. Hand-over after silence is tested only |
 | LLM fallback (Gemini) | Built and tested with a fake LLM. Never called for real yet |
 
@@ -54,6 +72,18 @@ Python 3.12.
 Open http://localhost:8000. Tests: `python -m pytest`. They use SQLite and a fake TMS. To run
 them on a local Postgres, set `TEST_DATABASE_URL` (every table in it is emptied).
 With a TMS key, `python scripts/live_check.py` tests the live site against the real sandbox.
+
+## Where to look in the code
+
+| File | Job |
+|---|---|
+| `app/understand.py` | Turns a message into facts: intent, day, slot, address. It never decides |
+| `app/agent.py` | Picks the next step from those facts |
+| `app/writes.py` | The only code that writes to the TMS. Saves first, then sends with the same key |
+| `app/tms_client.py` | Rate limit, retries and pagination |
+| `app/worker.py` | Polling, the one reminder, and unfinished writes |
+| `app/console.py`, `app/report.py` | Ops console, customer chat, metrics and daily report |
+| `tests/fake_tms.py` | A fake TMS that can lose answers, fail and rate-limit |
 
 ## Settings
 
@@ -93,6 +123,15 @@ Data is in an external free Neon Postgres database.
   keys and handles overdue reminders. They are late, not lost.
 - **For a real pilot,** use a paid, always-on service. The code stays the same.
 
+## What I would do next
+
+- Connect real WhatsApp. The customer chat is only a web page.
+- Run a pilot with one brand on always-on hosting, and measure how many rescued parcels are delivered.
+- Limit wrong passwords and give each ops person their own login.
+- Add a rule for how long personal data is kept.
+
+More limits are listed in [ARCHITECTURE.md](ARCHITECTURE.md).
+
 ## AI usage log
 
 I used Claude Code to write most of this code from my rules in `CLAUDE.md` and my phase plan.
@@ -100,7 +139,7 @@ I used Claude Code to write most of this code from my rules in `CLAUDE.md` and m
 | Phase | Tool | What it did |
 |---|---|---|
 | 0 | Claude Code | Render Blueprint, commit and database check in `/healthz`, Neon Postgres setup, tests, hosting notes |
-| 1 | Claude Code | Tried to probe the TMS. Blocked: the sandbox would not create a key |
+| 1 | Claude Code | Probed the real TMS and wrote `docs/tms_findings.md`. Done last, because the sandbox gave no keys until the evening of 26 December |
 | 2 | Claude Code | Tables, TMS client, safe write queue, fake TMS, fault tests |
 | 3 | Claude Code | Language rules, replies in 4 languages, conversation flow, test hooks, eval script |
 | 4 | Claude Code | 50 messy conversations, PII masking, optional LLM fallback |
@@ -109,6 +148,7 @@ I used Claude Code to write most of this code from my rules in `CLAUDE.md` and m
 | 7 | Claude Code | These documents, the secret scan, and demo mode |
 | Bonus | Claude Code | Daily report page and CSV |
 | Hosting | Claude Code | `/ping` for the pinger, and a worker that rests when the site is quiet |
+| Live checks | Claude Code | Found and fixed two problems: STOP on one test NDR silenced the others, and "20% off" was not understood |
 
 At run time, the only AI is the optional Gemini fallback. It sees masked text and picks from a
 fixed list. It never writes to a customer.
